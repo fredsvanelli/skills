@@ -9,6 +9,7 @@ import { roleRows, roleDetail, contextRows } from './role-views.mjs'
 import { roleHistory } from './role-history.mjs'
 import { staleState } from './stale.mjs'
 import { listReports, reportByName } from './reports.mjs'
+import { checkProof } from './proofs.mjs'
 import { renderMarkdown } from './markdown.mjs'
 import { parseBody } from './body.mjs'
 import { splitFrontmatter, parseYaml } from './yaml.mjs'
@@ -105,6 +106,36 @@ function rawFrontmatter(root, rb) {
   return { data, body: parts ? parts.body : '' }
 }
 
+const PROOF_VIEW_TYPES = { 'video/webm': 'video', 'image/gif': 'gif' }
+
+// The newest report with a proof file that is still on disk, for the page to play. Null when there is none.
+function proofOf(root, config, id) {
+  const reports = listReports(root, config.paths.runbooks, id)
+  for (const [at, report] of reports.entries()) {
+    const files = []
+    report.proofs.forEach((rel, index) => {
+      let checked
+      try {
+        checked = checkProof(root, config, rel)
+      } catch {
+        return // The file vanished while it was checked: treat it as gone.
+      }
+      if (checked.type) files.push({ index, label: path.basename(rel, path.extname(rel)), type: PROOF_VIEW_TYPES[checked.type] })
+    })
+    if (files.length === 0) continue
+    const newer = reports[at - 1]
+    return {
+      name: report.name,
+      run: report.run,
+      date: report.date,
+      result: report.result,
+      files,
+      newerRun: newer ? { name: newer.name, date: newer.date, result: newer.result } : null,
+    }
+  }
+  return null
+}
+
 export function runbookView(root, config, id, { today }) {
   const rb = loadRunbooks(root, config).find((r) => r.id === id)
   if (!rb) return null
@@ -149,6 +180,7 @@ export function runbookView(root, config, id, { today }) {
     // True when last_run cites no report, or when any report it cites is on this machine.
     reportOnDisk: name === null || report !== null || reports.some((entry) => entry.onDisk),
     reports,
+    proof: proofOf(root, config, rb.id),
     warnings: rb.warnings,
   }
 }

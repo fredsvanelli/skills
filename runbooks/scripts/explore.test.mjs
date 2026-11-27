@@ -179,6 +179,54 @@ test('runbookView', () => withProject(({ root, config }) => {
   assert.equal(view.reportOnDisk, true)
 }))
 
+const ID = 'billing.issue-invoice'
+const proofReport = (root, run, proofs, extra = '') => {
+  const name = `${run}-${ID}.md`
+  fs.writeFileSync(path.join(root, RUNS, name), REPORT(`run: ${run}\nproofs: [${proofs.join(', ')}]\n${extra}`, TABLE))
+  return name
+}
+const evidence = (root, run, file) => {
+  const rel = `.runbooks/evidence/${run}-${ID}/${file}`
+  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true })
+  fs.writeFileSync(path.join(root, rel), 'x')
+  return rel
+}
+
+test('runbookView proof is null when no report has a proof file', () => withProject(({ root, config }) => {
+  assert.equal(runbookView(root, config, ID, TODAY).proof, null)
+  proofReport(root, '2026-10-05-1000', ['.runbooks/evidence/gone/video.webm'])
+  assert.equal(runbookView(root, config, ID, TODAY).proof, null)
+}))
+
+test('runbookView proof is the newest report with an existing proof file, and skips one whose files are gone', () => withProject(({ root, config }) => {
+  const r1 = '2026-10-02-1000'
+  const r2 = '2026-10-05-1000'
+  const r3 = '2026-10-08-1000'
+  proofReport(root, r1, [evidence(root, r1, 'old.webm')])
+  proofReport(root, r2, [evidence(root, r2, 'editor-desktop.webm'), evidence(root, r2, 'editor-mobile.gif')])
+  const n3 = proofReport(root, r3, [`.runbooks/evidence/${r3}-${ID}/missing.webm`], 'partial: true\n')
+  const { proof } = runbookView(root, config, ID, TODAY)
+  assert.equal(proof.name, `${r2}-${ID}.md`)
+  assert.equal(proof.run, r2)
+  assert.deepEqual(proof.files, [{ index: 0, label: 'editor-desktop', type: 'video' }, { index: 1, label: 'editor-mobile', type: 'gif' }])
+  assert.deepEqual(proof.newerRun, { name: n3, date: '2026-10-19 10:00', result: 'passed' })
+}))
+
+test('runbookView proof keeps the index of a skipped file and ignores one outside evidence', () => withProject(({ root, config }) => {
+  const run = '2026-10-05-1000'
+  proofReport(root, run, ['../outside.webm', `.runbooks/evidence/${run}-${ID}/missing.gif`, evidence(root, run, 'shown.webm')])
+  fs.writeFileSync(path.join(root, '..', 'outside.webm'), 'x')
+  assert.deepEqual(runbookView(root, config, ID, TODAY).proof.files, [{ index: 2, label: 'shown', type: 'video' }])
+}))
+
+test('runbookView newerRun is null when the proof report is the newest', () => withProject(({ root, config }) => {
+  const run = '2026-10-05-1000'
+  proofReport(root, run, [evidence(root, run, 'video.webm')])
+  const { proof } = runbookView(root, config, ID, TODAY)
+  assert.equal(proof.name, `${run}-${ID}.md`)
+  assert.equal(proof.newerRun, null)
+}))
+
 test('runbookView reads step states per viewport from the last_run report', () => withProject(({ root, config }) => {
   const file = path.join(root, 'docs/runbooks/billing/issue-invoice.md')
   const name = '2026-10-18-1000-billing.issue-invoice.md'
