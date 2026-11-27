@@ -89,6 +89,14 @@
   .warn { margin-bottom: 28px; padding: 14px 20px; border: 1px solid color-mix(in srgb, var(--blocked) 45%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--blocked) 8%, transparent); }
   .warn b { display: block; margin-bottom: 4px; color: var(--blocked); font: 600 14px var(--mono); }
   .warn ul { margin: 0; padding-left: 20px; font: 13px var(--mono); overflow-wrap: anywhere; }
+  .proof { margin-bottom: 28px; }
+  .proof h4 { margin-top: 0; }
+  .proof .warn { margin-bottom: 12px; }
+  .proof .warn p { margin: 0; }
+  .proof-meta { margin: 0 0 12px; font: 13px var(--mono); overflow-wrap: anywhere; }
+  .proof figure { margin: 0 0 16px; max-width: 100%; }
+  .proof figcaption { margin-bottom: 6px; color: var(--muted); font: 12px var(--mono); overflow-wrap: anywhere; }
+  .proof video, .proof img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 
   .counters { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 32px; }
   .counter { min-width: 150px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 13px; }
@@ -661,6 +669,28 @@
       el('p', null, 'Check the role lines, then run ', el('code', null, `/runbooks:update ${rb.id}`), '.'))]
   }
 
+  // The newest proof (screen recordings) of the runbook's latest run; a newer run without proofs shows a warning.
+  function proofPanel(rb) {
+    const proof = rb.proof
+    if (!proof) return []
+    const shown = (run) => `${run.date ?? 'unknown date'}, ${run.result ?? 'no result'}`
+    const newer = proof.newerRun
+    const warn = newer
+      ? el('div', 'warn', el('p', null, `Recorded on ${proof.date ?? 'unknown date'} (${proof.result ?? 'no result'}). A newer run exists: `,
+        link(reportHash(rb.id, newer.name), null, shown(newer))))
+      : null
+    const figures = proof.files.map((file) => {
+      const src = `/media/runs/${enc(proof.name)}/${file.index}`
+      const media = file.type === 'video'
+        ? Object.assign(el('video'), { controls: true, preload: 'metadata', src })
+        : Object.assign(el('img'), { alt: file.label, src })
+      return el('figure', null, el('figcaption', null, file.label), media)
+    })
+    return [el('section', 'proof', el('h4', null, 'Latest proof'), warn,
+      el('p', 'proof-meta', `Run ${proof.run} · ${shown(proof)} · `, link(reportHash(rb.id, proof.name), null, 'Open the report')),
+      ...figures)]
+  }
+
   // Steps as a tree from their Parents lines. A step with two parents shows under each one; a parent missing from the runbook counts as none.
   function dependencyTree(steps) {
     const ids = new Set(steps.map((step) => step.step))
@@ -769,7 +799,7 @@
     if (failed) return showError(failed.error, view, failed === report ? 'Could not load this report' : undefined)
     const rb = detail.value
     const header = detailHeader(rb, tab, list.value.staleDays, reportName)
-    if (tab === 'runbook') view.replaceChildren(...header, ...reviewBanner(rb), metadataPanel(rb), ...bodyNodes(rb))
+    if (tab === 'runbook') view.replaceChildren(...header, ...reviewBanner(rb), ...proofPanel(rb), metadataPanel(rb), ...bodyNodes(rb))
     else if (reportName) view.replaceChildren(...header, reportPanel(report.value))
     else view.replaceChildren(...header, el('div', 'sub', `${plural(runs.value.runs.length, 'run')} on this machine`), historyList(rb, runs.value))
   }
