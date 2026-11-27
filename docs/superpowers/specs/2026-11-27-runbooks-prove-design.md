@@ -183,7 +183,7 @@ The user chose `@playwright/test`, as a devDependency of `runbooks/` used only f
 
 The repository has no CI. In the Ship step, the unit tests and this E2E test run locally, and the PR says the repository has no CI. `runbooks/README.md` gets a development line on installing the browser (`npx playwright install chromium`) and running the E2E test.
 
-`prove` itself needs a real app and an agent, so the E2E test leaves it out. A unit test of the proof rules in the generated script covers it instead.
+`prove` itself needs a real app and an agent, so the E2E test leaves it out. The agent writes its script at run time, so no fixed code exists to unit-test. `plugin.test.mjs` checks the instruction text instead, as it does for other commands: the pre-login before `recordVideo`, `saveAs`, `prune-proofs` after the report, and the `check-ignore` stop. One real `prove` against a sample app goes in the PR as a manual check.
 
 ## Left to the builder
 
