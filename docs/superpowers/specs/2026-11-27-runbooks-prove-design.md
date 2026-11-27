@@ -23,6 +23,9 @@ The video must be short. The stretches where the screen sits still while the age
 - Partial runs (`--steps`, `--role`, `--case`, `--merge`), `--record`, several ids, `--capability` and `--affected`. A prove is evidence of one whole flow. Add these when someone asks for them.
 - Committing the proofs or attaching them to the PR. They stay local, like screenshots and reports. Publishing them to the PR through `utils:generate-pr-description` and the `pr-assets` branch (root ADR 0001) is a separate issue, opened after this design is approved.
 - Editing the video (cutting, speed changes, sound) and new dependencies such as ffmpeg.
+- Choosing which passes to record. A prove records every pass, as a full run runs every pass.
+- Suggesting `prove` in `/runbooks:whats-next`. The offer at the end of `run` comes right after a green run, and `whats-next` is about the runbooks' text against the code.
+- A CI workflow. The repository has none, and adding one is a separate issue.
 
 ## Anti-goals
 
@@ -58,7 +61,7 @@ Dispatch:
    - it is `deprecated` or invalid.
 2. Without `--mode`, ask with `AskUserQuestion` and offer only the available modes:
    - `headed` is available when the project's manifest has `playwright` or `@playwright/test` (as for `script`) and Node is 20.12 or newer. It opens a visible window, so the person running it can watch live. Where no display exists (SSH, CI, a cloud sandbox), the browser fails to launch: the script exits before the first step, and `prove` says why and offers `chrome`. Never fall back to headless without the user's answer;
-   - `chrome` is available when the `mcp__claude-in-chrome__*` tools are in the session.
+   - `chrome` is available when the `mcp__claude-in-chrome__*` tools are in the session. Codex has no Claude in Chrome, so on Codex only `headed` is offered.
 
    Recommend `headed`. When neither mode is available, stop and say why.
    Then check that Git ignores the proofs' folder: `git check-ignore -q <paths.evidence>`. When it is not ignored (the project moved `paths.evidence`), stop, and name the line to add to `.gitignore`. `prove` never edits `.gitignore` itself.
@@ -141,7 +144,7 @@ Anything else gets 404. The route supports `Range: bytes=a-b` with a 206 respons
 
 **Page.** `templates/ui.html` adds a "Latest proof" block to the runbook page when `proof` is not null:
 
-- one player per file, with its label: `<video controls preload="metadata">` for webm, `<img>` for gif;
+- one player per pass, in the order of `passes`, with its label (`editor-desktop`): `<video controls preload="metadata">` for webm, `<img>` for gif;
 - a line with the run id, date, result and a link to that report;
 - with `newerRun`, a warning above the players: "Recorded on <date> (<result>). A newer run exists: <date>, <result>", linking to that report.
 
@@ -177,6 +180,8 @@ The user chose `@playwright/test`, as a devDependency of `runbooks/` used only f
 - the runbook page's `<video>` loads (`readyState >= 1`);
 - the GIF's `<img>` shows;
 - the warning shows when a newer run exists.
+
+The repository has no CI. In the Ship step, the unit tests and this E2E test run locally, and the PR says the repository has no CI. `runbooks/README.md` gets a development line on installing the browser (`npx playwright install chromium`) and running the E2E test.
 
 `prove` itself needs a real app and an agent, so the E2E test leaves it out. A unit test of the proof rules in the generated script covers it instead.
 
