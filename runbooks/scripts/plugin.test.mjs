@@ -235,7 +235,12 @@ test('prove pins its proof rules', () => {
   assert.match(procedure, /stop the upstream server, then report `status: blocked`/)
   assert.match(procedure, /mid-pass/)
   assert.match(proofs, /mid-pass.*Notes and `summary:` name the proof and the step/s)
-  assert.match(proofs, /context\.pages\(\)/)
+  assert.match(proofs, /context\.on\('page'/)
+  assert.doesNotMatch(proofs, /context\.pages\(\)/)
+  const closeAt = proofs.indexOf('await context.close()')
+  const deleteOthers = proofs.search(/await p\.video\(\)\?\.delete\(\)/)
+  assert.ok(closeAt !== -1 && deleteOthers > closeAt, 'the other pages\' videos are deleted after context.close()')
+  assert.ok(proofs.indexOf("context.on('page'") < closeAt, 'pages are collected before the context closes')
   assert.match(proofs, /shows only the main tab/)
 })
 
