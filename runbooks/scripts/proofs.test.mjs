@@ -88,6 +88,16 @@ test('checkProof says outside evidence when the evidence folder is missing', () 
   assert.equal(checkProof(root, config, 'elsewhere/a.webm').reason, 'outside evidence')
 }))
 
+test('checkProof rejects every proof when paths.evidence is the project root or above a folder of it', () => withProject(({ root }) => {
+  fs.mkdirSync(path.join(root, 'public'))
+  fs.writeFileSync(path.join(root, 'public/hero.gif'), 'gif')
+  for (const evidence of ['.', '', 'docs/..']) {
+    const config = { paths: { runbooks: 'docs/runbooks', evidence } }
+    assert.equal(checkProof(root, config, 'public/hero.gif').reason, 'outside evidence', `evidence ${JSON.stringify(evidence)}`)
+    assert.equal(checkProof(root, config, video(RUN1)).reason, 'outside evidence', `evidence ${JSON.stringify(evidence)}`)
+  }
+}))
+
 test('pruneProofs deletes the older reports\' proofs and keeps --keep\'s', () => withProject(({ root, config }) => {
   const result = pruneProofs(root, config, 'billing.pay', RUN2)
   assert.equal(exists(root, video(RUN1)), false)

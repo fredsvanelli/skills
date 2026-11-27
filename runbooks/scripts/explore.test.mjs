@@ -219,6 +219,21 @@ test('runbookView proof keeps the index of a skipped file and ignores one outsid
   assert.deepEqual(runbookView(root, config, ID, TODAY).proof.files, [{ index: 2, label: 'shown', type: 'video' }])
 }))
 
+test('runbookView newerRun names the newest newer report, so an older pass never hides a later failure', () => withProject(({ root, config }) => {
+  const monday = '2026-10-05-1000'
+  const tuesday = '2026-10-06-1000'
+  const wednesday = '2026-10-07-1000'
+  proofReport(root, monday, [evidence(root, monday, 'video.webm')])
+  proofReport(root, tuesday, [])
+  const failed = proofReport(root, wednesday, [])
+  const file = path.join(root, RUNS, failed)
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('result: passed', 'result: failed'))
+  const { proof } = runbookView(root, config, ID, TODAY)
+  assert.equal(proof.name, `${monday}-${ID}.md`)
+  assert.equal(proof.newerRun.name, failed)
+  assert.equal(proof.newerRun.result, 'failed')
+}))
+
 test('runbookView newerRun is null when the proof report is the newest', () => withProject(({ root, config }) => {
   const run = '2026-10-05-1000'
   proofReport(root, run, [evidence(root, run, 'video.webm')])

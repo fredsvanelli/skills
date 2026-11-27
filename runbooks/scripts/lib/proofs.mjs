@@ -13,7 +13,8 @@ function realOrNull(file) {
   }
 }
 
-// A proof is accepted only when its real path (symlinks followed) is strictly inside the real evidence folder.
+// A proof is accepted only when its real path (symlinks followed) is strictly inside the real evidence folder,
+// and that folder is itself strictly inside the real project root.
 export function checkProof(root, config, rel) {
   if (typeof rel !== 'string' || rel === '') return { reason: 'not a path' }
   const type = PROOF_TYPES[path.extname(rel).toLowerCase()]
@@ -21,8 +22,16 @@ export function checkProof(root, config, rel) {
   const file = realOrNull(path.resolve(root, rel))
   if (!file) return { reason: 'missing' }
   const evidence = realOrNull(path.resolve(root, config.paths.evidence))
-  if (!evidence || !file.startsWith(evidence + path.sep)) return { reason: 'outside evidence' }
-  if (!fs.statSync(file).isFile()) return { reason: 'not a proof file' }
+  const base = realOrNull(root)
+  if (!evidence || !base || !evidence.startsWith(base + path.sep)) return { reason: 'outside evidence' }
+  if (!file.startsWith(evidence + path.sep)) return { reason: 'outside evidence' }
+  let stat
+  try {
+    stat = fs.statSync(file)
+  } catch {
+    return { reason: 'missing' } // The file vanished between realpath and stat.
+  }
+  if (!stat.isFile()) return { reason: 'not a proof file' }
   return { file, type }
 }
 

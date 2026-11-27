@@ -114,16 +114,11 @@ function proofOf(root, config, id) {
   for (const [at, report] of reports.entries()) {
     const files = []
     report.proofs.forEach((rel, index) => {
-      let checked
-      try {
-        checked = checkProof(root, config, rel)
-      } catch {
-        return // The file vanished while it was checked: treat it as gone.
-      }
+      const checked = checkProof(root, config, rel) // A file that vanishes while it is checked answers "missing".
       if (checked.type) files.push({ index, label: path.basename(rel, path.extname(rel)), type: PROOF_VIEW_TYPES[checked.type] })
     })
     if (files.length === 0) continue
-    const newer = reports[at - 1]
+    const newer = at > 0 ? reports[0] : null // The newest report, so a green proof never hides a later failed run.
     return {
       name: report.name,
       run: report.run,
