@@ -55,6 +55,10 @@ _Avoid_: stale, dirty
 The design a `ui` screen should look like, in the project's design system (a Figma frame, a Claude Design design, an exported file). A runbook names its screens' references in `design`, and `run` reports each difference between a screen and its reference without changing the step's state: the Expected decides the state. Only a run in the browser compares a screen with its reference; a script never does.
 _Avoid_: mockup, spec
 
+**Proof**:
+A video or GIF of one pass of a `ui` runbook, made so a person who did not run it can watch the flow work. It shows each step's title and Expected, at a pace a person can follow. It stays on the machine that made it, as reports do.
+_Avoid_: recording (recording saves upstream responses as fixtures), video, screencast
+
 **Scenario**:
 One way through a flow's code that ends in one observable result: a happy path, an expected error the code returns on purpose, or an edge case the code handles in a branch of its own. `create` lists a flow's scenarios through the `scenarios` skill and writes one step per scenario the surface shows.
 _Avoid_: case, path
