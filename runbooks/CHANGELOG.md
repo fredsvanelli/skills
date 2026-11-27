@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.20.0 — 2026-11-27
+
+### Added
+
+- `/runbooks:prove <id> [--mode headed|chrome]` runs one `ui` runbook as a full run and records a proof of each pass, so a PR reviewer or product owner can watch the flow without running it. `headed` runs a temporary Playwright script in a visible window, with `slowMo` and a caption for each step (its id, title and Expected), and saves a `.webm`. `chrome` records a `.gif` with Claude in Chrome's `gif_creator`. Proofs go in `<paths.evidence>/<run id>/`, which Git must ignore. Like `/runbooks:run`, it writes the report and `last_run`. ADR 0015 records why `headed` records through a script and not the Playwright MCP video tools. Codex offers only `headed`.
+- The run report's `proofs` frontmatter key lists the proof files as project-relative paths, in pass order.
+- `runbooks.mjs prune-proofs <id> --keep <run id>` deletes the proof files of a runbook's older reports. It deletes only inside `paths.evidence`.
+- The runbook page in the Runbooks UI has a "Latest proof" block. It plays the newest proof and warns when a newer run has none. A new `/media/runs/<report>/<index>` route serves the proof files with range requests.
+- `/runbooks:run` offers `/runbooks:prove <id>` after a full `ui` run that passed.
+- `runbooks/CONTEXT.md` defines **Proof**.
+- `/runbooks:setup` refreshes the project's UI copy (`runbooks-ui.mjs`) for this version, as it does on every upgrade.
+
 ## 1.19.0 — 2026-11-11
 
 ### Changed
