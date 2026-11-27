@@ -198,6 +198,15 @@ test('runbookView proof is null when no report has a proof file', () => withProj
   assert.equal(runbookView(root, config, ID, TODAY).proof, null)
 }))
 
+test('runbookView proof is null when paths.evidence is not a string', () => withProject(({ root, config }) => {
+  const run = '2026-10-05-1000'
+  proofReport(root, run, [evidence(root, run, 'video.webm')])
+  for (const value of [null, 5]) {
+    const bad = { ...config, paths: { ...config.paths, evidence: value } }
+    assert.equal(runbookView(root, bad, ID, TODAY).proof, null, `evidence ${JSON.stringify(value)}`)
+  }
+}))
+
 test('runbookView proof is the newest report with an existing proof file, and skips one whose files are gone', () => withProject(({ root, config }) => {
   const r1 = '2026-10-02-1000'
   const r2 = '2026-10-05-1000'

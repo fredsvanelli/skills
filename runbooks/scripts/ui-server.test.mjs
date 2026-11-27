@@ -329,6 +329,21 @@ test('/media answers 404 for anything not a listed proof inside evidence', async
   assert.deepEqual(await gone.json(), { error: 'not found' })
 })
 
+test('/media answers 404 and the runbook page still loads when paths.evidence is not a string', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  const file = path.join(root, 'docs/runbooks/runbooks.config.json')
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'))
+  for (const evidence of [null, 5]) {
+    fs.writeFileSync(file, JSON.stringify({ ...config, paths: { ...config.paths, evidence } }))
+    const media = await fetch(`${base}/media/runs/${PROOF_REPORT}/0`)
+    assert.equal(media.status, 404, `evidence ${JSON.stringify(evidence)}`)
+    const page = await fetch(`${base}/api/runbook/billing.issue-invoice`, { headers: { 'x-runbooks': '1' } })
+    assert.equal(page.status, 200, `evidence ${JSON.stringify(evidence)}`)
+    assert.equal((await page.json()).proof, null)
+  }
+})
+
 test('/media answers 404 for a proof that is a dangling symlink', async (t) => {
   const { base, root } = await start(t)
   writeProofs(root)

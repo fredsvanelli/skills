@@ -98,6 +98,23 @@ test('checkProof rejects every proof when paths.evidence is the project root or 
   }
 }))
 
+test('checkProof says outside evidence when paths.evidence is not a string', () => withProject(({ root, config }) => {
+  for (const evidence of [null, 5, undefined, ['.runbooks/evidence'], {}]) {
+    const bad = { ...config, paths: { ...config.paths, evidence } }
+    assert.deepEqual(checkProof(root, bad, video(RUN1)), { reason: 'outside evidence' }, `evidence ${JSON.stringify(evidence)}`)
+  }
+}))
+
+test('pruneProofs deletes nothing and does not throw when paths.evidence is not a string', () => withProject(({ root, config }) => {
+  for (const evidence of [null, 5]) {
+    const bad = { ...config, paths: { ...config.paths, evidence } }
+    const result = pruneProofs(root, bad, 'billing.pay', RUN2)
+    assert.deepEqual(result.deleted, [])
+    assert.deepEqual(result.skipped, [{ path: video(RUN1), reason: 'outside evidence' }])
+    assert.equal(exists(root, video(RUN1)), true)
+  }
+}))
+
 test('pruneProofs deletes the older reports\' proofs and keeps --keep\'s', () => withProject(({ root, config }) => {
   const result = pruneProofs(root, config, 'billing.pay', RUN2)
   assert.equal(exists(root, video(RUN1)), false)

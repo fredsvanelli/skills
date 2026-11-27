@@ -21,6 +21,7 @@ export function checkProof(root, config, rel) {
   if (!type) return { reason: 'not a proof file' }
   const file = realOrNull(path.resolve(root, rel))
   if (!file) return { reason: 'missing' }
+  if (typeof config.paths.evidence !== 'string') return { reason: 'outside evidence' } // A hand-edited config can hold anything.
   const evidence = realOrNull(path.resolve(root, config.paths.evidence))
   const base = realOrNull(root)
   if (!evidence || !base || !evidence.startsWith(base + path.sep)) return { reason: 'outside evidence' }
