@@ -216,7 +216,9 @@ test('prove pins its proof rules', () => {
   const proofs = modes.slice(start, next === -1 ? undefined : next)
   const text = `${procedure}\n${proofs}`
   assert.match(proofs, /storageState/)
-  assert.ok(proofs.indexOf('storageState') < proofs.indexOf('recordVideo'), 'the pre-login comes before the recorded context')
+  const preLogin = proofs.indexOf('login.storageState()')
+  assert.ok(preLogin !== -1 && /context that does not record/.test(proofs.slice(0, preLogin)), 'the pre-login runs in a context that does not record')
+  assert.ok(preLogin < proofs.indexOf('recordVideo'), 'the pre-login comes before the recorded context')
   assert.match(text, /saveAs/)
   assert.match(procedure, /prune-proofs <id> --keep <run id>/)
   const report = procedure.indexOf('templates/run-report.md')
