@@ -18,19 +18,20 @@ Before the first step, name each pass's proof by "Proofs" in `run-modes.md` and 
 
 Run the steps of every pass as `run.md` steps 2 to 4 say, and record each pass by "Proofs" in `run-modes.md`:
 
-- `headed`: the script logs in before the recorded context opens, shows the captions and saves one video per pass. Read the `proof` lines it prints for the paths. When it prints a `launch` line instead (the browser failed to start: no display on SSH, CI or a cloud sandbox), no step ran: write no report, and report `status: blocked` with the error in `blocked by:` and `next:` saying that `chrome` can record the proof instead. Never run it headless: only the user's answer changes the mode.
+- `headed`: the script logs in before the recorded context opens, shows the captions and saves one video per pass. Read the `proof` lines it prints for the paths. When it prints a `launch` line instead (the browser failed to start: no display on SSH, CI or a cloud sandbox), no step ran: write no report, stop the upstream server, then report `status: blocked` with the error in `blocked by:` and `next:` saying that `chrome` can record the proof instead. Never run it headless: only the user's answer changes the mode.
 - `chrome`: you start the recording after each pass's sign-in, inject the captions, and export and move one GIF per pass. When the GIF is not in the download folder, report `status: question` asking the user for its path.
 
 A failed step stays in its proof. A proof that could not be saved leaves its pass without one: the run goes on, and the report's Notes say which pass and why.
 
 ## 3. Credentials on screen
 
-The pre-login keeps secrets off most proofs. Two cases still show a login on screen, and the proof records them anyway:
+The pre-login keeps secrets off most proofs. Three cases still show a login on screen, and the proof records them anyway:
 
 - The flow types credentials itself, for example a login or a password change runbook, usually as `anonymous`. Its steps are recorded as written.
 - The session does not survive `storageState` (an app that keeps it in `sessionStorage` or in memory). The script logs in again while the video records, and prints `"login": true` on that step.
+- In `chrome`, the app asks for a sign-in mid-pass. The user signs in while `gif_creator` records.
 
-In both cases the password field shows only dots, and the email is a test account from `mcp.secretsFile`. Write in the report's Notes that the proof shows a login, naming the proof and the step, and repeat it in `summary:`, so the person who shares the proof knows.
+In every case the password field shows only dots, and the email is a test account from `mcp.secretsFile`. Write in the report's Notes that the proof shows a login, naming the proof and the step, and repeat it in `summary:`, so the person who shares the proof knows.
 
 ## 4. Write the results
 

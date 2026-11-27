@@ -151,6 +151,7 @@ Mode `script` ("script" above), with these changes:
 - Before each step, show the caption and keep it on screen for 1500 ms with no action. Keep the current caption text in a variable, and show it again on `page.on('load')`.
 - After the step's actions, wait 1500 ms, hide the caption, take the evidence screenshot as "script" says, then show the caption again with the step's outcome as the script sees it (`passed` or `failed`) for 1500 ms. A step the script skips (`blocked-by-parent`, `not-applicable`) shows its caption with that state for 1500 ms and runs no action.
 - At the end of the pass, in a `finally` so it also runs after a failed step (a failed step on video is evidence too): `await context.close()`, then `await page.video().saveAs('<paths.evidence>/<run id>/<name>.webm')` and `await page.video().delete()`, so the random file name Playwright picks does not stay. Print one JSON line `{ "proof": "<project-relative path>", "role", "case", "viewport" }`.
+- Only the main page's video is saved. In the same `finally`, delete the videos of any other page the context opened (`context.pages()`), because Playwright names them at random and `prune-proofs` never lists them. When a step opened another tab, the proof shows only the main tab: say so in the report's Notes.
 - Every other rule of "script" stays: the JSON lines, the upstream select calls, the `unmatched` checks, the parent rules, and deleting the script after the report. The videos stay.
 - When the script itself breaks (an import, a selector typo), fix it and run it again from the start, after the runbook's Cleanup, because the run creates its test data again. Its videos replace the earlier ones. Never loosen a check so a step passes.
 
@@ -164,6 +165,7 @@ Mode `chrome` ("chrome" above), with the `gif_creator` tool recording each pass:
 2. Before each step, inject the caption with `javascript_tool`, then take a screenshot, so the caption is a frame of the GIF. Run the step as in mode `chrome`. After it, update the caption with the step's state with `javascript_tool` and take another screenshot. After a navigation, inject the caption again before the next screenshot.
 3. After the last step of the pass: a screenshot, then `stop_recording`, then `export` with `download: true`, `filename: <run id>-<name>.gif` and the default options (action labels, click indicators and progress bar on).
 4. Move the file from the browser's download folder (`~/Downloads` by default) to `<paths.evidence>/<run id>/<name>.gif`. When it is not there, ask the user for its path. When it cannot be found, the run goes on without that proof, and the report's Notes say why.
+5. When the app asks for a sign-in mid-pass, the user signs in while `gif_creator` records, and the report's Notes and `summary:` name the proof and the step, as `instructions/prove.md` (section 3) says.
 
 The report's `mode` is `chrome`.
 

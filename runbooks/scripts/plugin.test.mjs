@@ -229,6 +229,14 @@ test('prove pins its proof rules', () => {
   assert.match(text, /gif_creator/)
   assert.match(text, /javascript_tool/)
   assert.match(text, /api.*\/runbooks:run/)
+  const dispatch = readPlugin('commands/prove.md')
+  assert.match(dispatch, /git check-ignore -q/)
+  assert.match(dispatch, /api.*\/runbooks:run/)
+  assert.match(procedure, /stop the upstream server, then report `status: blocked`/)
+  assert.match(procedure, /mid-pass/)
+  assert.match(proofs, /mid-pass.*Notes and `summary:` name the proof and the step/s)
+  assert.match(proofs, /context\.pages\(\)/)
+  assert.match(proofs, /shows only the main tab/)
 })
 
 test('run offers prove after a full green ui run', () => {
