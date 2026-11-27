@@ -13,6 +13,7 @@ import { matchesGlob } from './lib/glob.mjs'
 import { latestReport, reportByName } from './lib/reports.mjs'
 import { expectedCells, mergeLastRun, markOutdated, renameCells, pendingCells, requireReadableLastRun } from './lib/last-run.mjs'
 import { setLastRun } from './lib/frontmatter-edit.mjs'
+import { pruneProofs } from './lib/proofs.mjs'
 import { parseSteps, parseJunit, stepStates } from './lib/junit.mjs'
 import { splitFrontmatter } from './lib/yaml.mjs'
 import { fixturesDir, loadFixtures, sourceCounts, checkFixtures } from './lib/fixtures.mjs'
@@ -94,6 +95,9 @@ Commands:
   last-run      <id> --report <name> [--merge] [--write] merges a run report into the last_run of a runbook,
                 cell by cell, and moves status when no cell is pending or outdated. <name> is the file name or
                 _runs/<name>. A partial report needs --merge. A dry run unless --write
+  prune-proofs  <id> --keep <run id> [--json] deletes the .webm and .gif proofs of every report of the runbook
+                except the kept run's, and nothing else: screenshots and reports stay. A proof outside
+                <paths.evidence> is skipped
   mark-outdated <id...> [--write] marks the last_run of each runbook and all its cells outdated. A runbook
                 with no last_run is skipped. A dry run unless --write
   rename-role-cells <from> <to> [--write] renames the role in the last_run cells of every runbook and
@@ -115,7 +119,7 @@ Global options:
   --json           print JSON instead of Markdown
 
 Read-only, except move-to-calls, mark-review, enable-roles, merge-roles, rename-case, delete-case,
-delete-context, last-run, mark-outdated and rename-role-cells with --write: prints to stdout, warnings to stderr. Exit 0 on success, 1 when
+delete-context, last-run, mark-outdated and rename-role-cells with --write, and prune-proofs, which deletes: prints to stdout, warnings to stderr. Exit 0 on success, 1 when
 contract --strict has findings, 2 on error.
 `
 
@@ -426,6 +430,16 @@ function commandLastRun(root, config, options, positionals) {
   return options.json ? json(result) : lastRunPlanMarkdown(result)
 }
 
+// prune-proofs: deletes the proofs of a runbook's older reports. A thrown error exits 2, as every command's does.
+function commandPruneProofs(root, config, options, positionals) {
+  // parseArgs reads "--json <id>" as a value, so a string --json is the id.
+  const id = [positionals[0], options.json].find((value) => typeof value === 'string')
+  if (!id || typeof options.keep !== 'string') throw new Error('prune-proofs needs a runbook id and --keep <run id>')
+  const result = pruneProofs(root, config, id, options.keep)
+  if (options.json) return json(result)
+  return [...result.deleted.map((rel) => `deleted ${rel}`), ...result.skipped.map((s) => `skipped ${s.path}: ${s.reason}`)].map((line) => `${line}\n`).join('')
+}
+
 // mark-outdated: marks the last_run of each runbook outdated. Every edit is computed before any file is written.
 function commandMarkOutdated(root, config, options, positionals) {
   const ids = [options.write, ...positionals].filter((value) => typeof value === 'string')
@@ -535,7 +549,7 @@ function commandPackageScript(root, config, options) {
   }).join('')
 }
 
-const PROJECT_COMMANDS = ['model', 'models', 'list', 'entries', 'requirements', 'coverage', 'check', 'junit', 'fixtures', 'move-to-calls', 'contract', 'upstream-copy', 'ui-copy', 'package-script', 'mark-review', 'enable-roles', 'roles', 'contexts', 'passes', 'rename-case', 'delete-case', 'delete-context', 'merge-roles', 'last-run', 'mark-outdated', 'rename-role-cells']
+const PROJECT_COMMANDS = ['model', 'models', 'list', 'entries', 'requirements', 'coverage', 'check', 'junit', 'fixtures', 'move-to-calls', 'contract', 'upstream-copy', 'ui-copy', 'package-script', 'mark-review', 'enable-roles', 'roles', 'contexts', 'passes', 'rename-case', 'delete-case', 'delete-context', 'merge-roles', 'last-run', 'prune-proofs', 'mark-outdated', 'rename-role-cells']
 
 export function run(argv) {
   const stderr = []
@@ -589,6 +603,7 @@ export function run(argv) {
     else if (command === 'passes') stdout = commandPasses(root, config, options, positionals)
     else if (command === 'merge-roles') stdout = commandMergeRoles(root, config, options)
     else if (command === 'last-run') stdout = commandLastRun(root, config, options, positionals)
+    else if (command === 'prune-proofs') stdout = commandPruneProofs(root, config, options, positionals)
     else if (command === 'mark-outdated') stdout = commandMarkOutdated(root, config, options, positionals)
     else if (command === 'rename-role-cells') stdout = commandRenameRoleCells(root, config, options, positionals)
     else stdout = commandItems(root, config, options, command, warnings)
