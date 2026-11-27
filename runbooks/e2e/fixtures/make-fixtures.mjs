@@ -9,7 +9,7 @@ const here = path.dirname(new URL(import.meta.url).pathname)
 // proof.webm: Playwright's own recordVideo of a page whose colour changes for about 2 seconds.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proof-video-'))
 const browser = await chromium.launch()
-const context = await browser.newContext({ recordVideo: { dir, size: { width: 320, height: 240 } }, viewport: { width: 320, height: 240 } })
+const context = await browser.newContext({ recordVideo: { dir, size: { width: 800, height: 450 } }, viewport: { width: 800, height: 450 } })
 const page = await context.newPage()
 await page.setContent('<body style="margin:0;font:48px sans-serif"><div id="n"></div></body>')
 for (let i = 0; i < 20; i++) {

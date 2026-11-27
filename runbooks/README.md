@@ -92,4 +92,4 @@ session to load the refreshed copy. For Claude:
     claude --plugin-dir runbooks
 
 Run `/reload-plugins` after editing. Tests: `yarn --cwd runbooks test` (Node 18+).
-E2E: `npm --prefix runbooks ci && npx --prefix runbooks playwright install chromium && npm --prefix runbooks run e2e`.
+E2E (needs Node 20+, unlike the plugin itself): `npm --prefix runbooks ci && npx --prefix runbooks playwright install chromium && npm --prefix runbooks run e2e`.

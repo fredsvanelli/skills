@@ -33,7 +33,7 @@ test.beforeEach(async ({}, testInfo) => {
     fs.rmSync(tmp, { recursive: true, force: true })
   })
 })
-test.afterEach(async ({}, testInfo) => testInfo.cleanup())
+test.afterEach(async ({}, testInfo) => testInfo.cleanup?.())
 
 const open = (page, testInfo) => page.goto(`${testInfo.base}/#/runbook/${RUNBOOK}`)
 
@@ -50,6 +50,11 @@ test('the video plays and seeks, so /media honours Range in a real browser', asy
   await open(page, testInfo)
   const video = page.locator('.proof video')
   await expect.poll(() => video.evaluate((v) => v.readyState)).toBeGreaterThanOrEqual(1)
+  // A small file may be buffered whole, so ask for a range directly too.
+  const src = await video.evaluate((v) => v.src)
+  const ranged = await page.request.get(src, { headers: { Range: 'bytes=0-99' } })
+  expect(ranged.status()).toBe(206)
+  expect(ranged.headers()['content-range']).toMatch(/^bytes 0-99\//)
   await video.evaluate((v) => { v.muted = true; return v.play() })
   await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0)
   await video.evaluate((v) => v.pause())
@@ -71,6 +76,7 @@ test('at phone width the proof does not scroll sideways', async ({ page }, testI
   await expect.poll(() => video.evaluate((v) => v.readyState)).toBeGreaterThanOrEqual(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   const box = await video.boundingBox()
+  expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(375)
 })
 
