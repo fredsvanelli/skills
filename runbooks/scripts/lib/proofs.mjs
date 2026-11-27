@@ -22,6 +22,7 @@ export function checkProof(root, config, rel) {
   if (!file) return { reason: 'missing' }
   const evidence = realOrNull(path.resolve(root, config.paths.evidence))
   if (!evidence || !file.startsWith(evidence + path.sep)) return { reason: 'outside evidence' }
+  if (!fs.statSync(file).isFile()) return { reason: 'not a proof file' }
   return { file, type }
 }
 
@@ -40,8 +41,12 @@ export function pruneProofs(root, config, id, keepRun) {
       if (!proof.file) result.skipped.push({ path: rel, reason: proof.reason })
       else if (protectedFiles.has(proof.file)) result.skipped.push({ path: rel, reason: 'kept report lists it too' })
       else {
-        fs.rmSync(proof.file)
-        result.deleted.push(rel)
+        try {
+          fs.rmSync(proof.file)
+          result.deleted.push(rel)
+        } catch (err) {
+          result.skipped.push({ path: rel, reason: err.code ?? err.message })
+        }
       }
     }
   }

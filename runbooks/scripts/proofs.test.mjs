@@ -145,3 +145,31 @@ test('prune-proofs CLI prints deleted and skipped lines and exits non-zero on a 
   assert.equal(ok.stdout, `deleted ${video(RUN1)}\nskipped ../x.gif: missing\n`)
   assert.deepEqual(JSON.parse(run(['prune-proofs', 'billing.pay', '--keep', RUN2, '--root', root, '--json']).stdout), { kept: RUN2, deleted: [], skipped: [{ path: video(RUN1), reason: 'missing' }, { path: '../x.gif', reason: 'missing' }] })
 }))
+
+test('checkProof rejects a directory named like a proof', () => withProject(({ root, config }) => {
+  const rel = `.runbooks/evidence/${RUN1}/x.webm`
+  fs.mkdirSync(path.join(root, rel))
+  assert.deepEqual(checkProof(root, config, rel), { reason: 'not a proof file' })
+}))
+
+test('pruneProofs reports a failed deletion as skipped and still deletes the others', { skip: process.getuid?.() === 0 }, () => withProject(({ root, config }) => {
+  const locked = `.runbooks/evidence/${RUN1}/locked`
+  fs.mkdirSync(path.join(root, locked))
+  fs.writeFileSync(path.join(root, locked, 'a.webm'), 'a')
+  const dir = `.runbooks/evidence/${RUN1}/dir.webm`
+  fs.mkdirSync(path.join(root, dir))
+  fs.writeFileSync(path.join(root, 'docs/runbooks/_runs', `${RUN1}.md`), report('billing.pay', RUN1, [`${locked}/a.webm`, dir, video(RUN1)]))
+  fs.chmodSync(path.join(root, locked), 0o555)
+  try {
+    const result = pruneProofs(root, config, 'billing.pay', RUN2)
+    assert.deepEqual(result.deleted, [video(RUN1)])
+    assert.deepEqual(result.skipped, [
+      { path: `${locked}/a.webm`, reason: 'EACCES' },
+      { path: dir, reason: 'not a proof file' },
+    ])
+    assert.equal(exists(root, video(RUN1)), false)
+    assert.equal(exists(root, `${locked}/a.webm`), true)
+  } finally {
+    fs.chmodSync(path.join(root, locked), 0o755)
+  }
+}))
