@@ -231,6 +231,13 @@ test('prove pins its proof rules', () => {
   assert.match(text, /api.*\/runbooks:run/)
 })
 
+test('run offers prove after a full green ui run', () => {
+  assert.match(readPlugin('commands/run.md'), /\/runbooks:prove <id>/)
+  const help = readPlugin('commands/help.md')
+  assert.match(help, /prove/)
+  assert.match(help, /not the Playwright MCP/)
+})
+
 test('run escalates through its instructions file', () => {
   const instructions = fs.readFileSync(path.join(PLUGIN_ROOT, 'skills/runbooks/instructions/run.md'), 'utf8')
   assert.match(instructions, /status: escalate/)

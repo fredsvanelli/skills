@@ -78,6 +78,12 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
    /runbooks:to-test <id>
    ```
 
+   When a runbook of this run is a `ui` runbook that a full run (no `--steps`, `--role` or `--case`) closed with `result: passed`, offer `/runbooks:prove <id>` to record a proof of it, a video or GIF of each pass, for the PR's reviewers. Name the runbook, and say that the run just made is not recorded: `prove` runs the runbook again. Print the command to type:
+
+   ```
+   /runbooks:prove <id>
+   ```
+
    End with a line that offers `/runbooks:ui` to see the results by capability.
 
 Done when every selected runbook has a report, every step in it has a state, and the user has seen the results table before any commit question.
