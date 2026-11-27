@@ -7,7 +7,7 @@ export const COMMAND_NAMES = [
   'roles:create', 'roles:update', 'roles:delete',
   'contexts:create', 'contexts:update', 'contexts:delete',
   'permissions:manage', 'orchestrator',
-  'coverage', 'run', 'whats-next', 'map', 'audit', 'roles:generate',
+  'coverage', 'run', 'prove', 'whats-next', 'map', 'audit', 'roles:generate',
   'create', 'update', 'to-test',
 ]
 
@@ -19,7 +19,7 @@ export const DEFAULT_MODELS = {
   'contexts:create': 'inline', 'contexts:update': 'inline', 'contexts:delete': 'inline',
   'permissions:manage': 'inline', orchestrator: 'inline', 'run --mode guided': 'inline',
   coverage: 'haiku', 'run --mode test': 'haiku', 'run --mode prompt': 'haiku', 'run --import': 'haiku',
-  run: 'sonnet', 'help <question>': 'sonnet', 'whats-next': 'sonnet', map: 'sonnet',
+  run: 'sonnet', prove: 'sonnet', 'help <question>': 'sonnet', 'whats-next': 'sonnet', map: 'sonnet',
   audit: 'sonnet', 'roles:generate': 'sonnet',
   'audit --fix': 'opus', create: 'opus', update: 'opus', 'to-test': 'opus',
 }

@@ -15,6 +15,10 @@ test('resolveModel picks the most specific row', () => {
   assert.deepEqual(r('roles:create'), { model: 'inline', row: 'roles:create', forced: false })
   assert.deepEqual(r('nope'), { model: 'inline', row: null, forced: false })
 })
+test('prove runs on sonnet', () => {
+  assert.equal(r('prove').model, 'sonnet')
+  assert.equal(r('prove', 'billing.x', '--mode', 'chrome').model, 'sonnet')
+})
 test('help needs a question to leave the main session', () => {
   assert.equal(r('help').model, 'inline')
   assert.equal(r('help', '--about', 'roles').model, 'inline')

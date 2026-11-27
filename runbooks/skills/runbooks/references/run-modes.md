@@ -131,6 +131,42 @@ Load the browser skill for Claude in Chrome when one is listed, then use the `mc
 - Act only on URLs that start with `app.baseUrl`. A step that leads elsewhere is `blocked` with the URL recorded.
 - Screenshots go to `paths.evidence/<run id>/` when the tools can save them; otherwise describe the screen in the report.
 
+## Proofs
+
+`/runbooks:prove` runs a `ui` runbook in mode `script` (its `headed`) or `chrome`, and records a proof of each pass: a video or GIF of that pass. The sections above apply; this one adds only what a proof changes. An `api` runbook has no screen, so it has no proof.
+
+- **Folder.** Proofs go in `<paths.evidence>/<run id>/`, next to the screenshots. Git must ignore that folder: `prove` checks it with `git check-ignore -q <paths.evidence>/` before the run, and never edits `.gitignore`.
+- **Name.** The name is the file name without its extension: `video` when the run has one pass. Otherwise the pass's parts joined with `-`: role, case (left out when it is `*` or `null`), viewport (left out when the runbook has none). Example: `editor-vip-team-desktop`. The file is `<name>.webm` in `headed` and `<name>.gif` in `chrome`. A pass with `no-account` has no proof.
+- **Caption.** Before each step, a caption fixed at the top of the page shows `S03 · <title>` and the step's Expected: the common text plus the line that applies to the pass's role and case (`instructions/run.md`, step 4, item 3). It has `pointer-events: none`, so it never takes a click, and it wraps so it stays readable at the smallest viewport. It comes back after each navigation. It is not part of the page: leave it out when you compare the screen with Expected or with a design.
+
+### headed (script + video)
+
+Mode `script` ("script" above), with these changes:
+
+- Launch the browser first, with `chromium.launch({ headless: false, slowMo: 250 })`. When it fails (no display: SSH, CI, a cloud sandbox), print one JSON line `{ "launch": "<error>" }` and exit before the first step. Never retry it headless.
+- Per pass, in this order:
+  1. Log in in a context that does not record: `browser.newContext({ viewport })`, the form at `loginPath` with the pass's account variables, then `const storageState = await login.storageState()` and `await login.close()`. Keep the state in memory and never write it to a file. An `anonymous` pass skips the login and has no state.
+  2. Open the recorded context and one page in it: `browser.newContext({ viewport, storageState, recordVideo: { dir: '<paths.evidence>/<run id>/', size: viewport } })`. The video starts logged in and never shows the login form or a secret.
+  3. When the recorded page lands on `loginPath` (the session did not survive `storageState`), log in again there while the video records, and print `"login": true` in that step's JSON line.
+- Before each step, show the caption and keep it on screen for 1500 ms with no action. Keep the current caption text in a variable, and show it again on `page.on('load')`.
+- After the step's actions, wait 1500 ms, hide the caption, take the evidence screenshot as "script" says, then show the caption again with the step's outcome as the script sees it (`passed` or `failed`) for 1500 ms. A step the script skips (`blocked-by-parent`, `not-applicable`) shows its caption with that state for 1500 ms and runs no action.
+- At the end of the pass, in a `finally` so it also runs after a failed step (a failed step on video is evidence too): `await context.close()`, then `await page.video().saveAs('<paths.evidence>/<run id>/<name>.webm')` and `await page.video().delete()`, so the random file name Playwright picks does not stay. Print one JSON line `{ "proof": "<project-relative path>", "role", "case", "viewport" }`.
+- Every other rule of "script" stays: the JSON lines, the upstream select calls, the `unmatched` checks, the parent rules, and deleting the script after the report. The videos stay.
+- When the script itself breaks (an import, a selector typo), fix it and run it again from the start, after the runbook's Cleanup, because the run creates its test data again. Its videos replace the earlier ones. Never loosen a check so a step passes.
+
+The report's `mode` is `script`, the mode that ran the steps.
+
+### chrome (GIF)
+
+Mode `chrome` ("chrome" above), with the `gif_creator` tool recording each pass:
+
+1. The user signs in before each pass, as in mode `chrome`, and the window is set to the pass's viewport. The proof starts after the sign-in: `gif_creator` with `start_recording`, then a screenshot for the first frame.
+2. Before each step, inject the caption with `javascript_tool`, then take a screenshot, so the caption is a frame of the GIF. Run the step as in mode `chrome`. After it, update the caption with the step's state with `javascript_tool` and take another screenshot. After a navigation, inject the caption again before the next screenshot.
+3. After the last step of the pass: a screenshot, then `stop_recording`, then `export` with `download: true`, `filename: <run id>-<name>.gif` and the default options (action labels, click indicators and progress bar on).
+4. Move the file from the browser's download folder (`~/Downloads` by default) to `<paths.evidence>/<run id>/<name>.gif`. When it is not there, ask the user for its path. When it cannot be found, the run goes on without that proof, and the report's Notes say why.
+
+The report's `mode` is `chrome`.
+
 ## prompt
 
 1. Fill `${RUNBOOKS_PLUGIN_ROOT}/templates/prompt.md` with the runbook's role, `app.baseUrl`, preconditions and steps in run order. Never put a credential in it. With viewports, write one prompt per viewport, holding only the steps that run at it. With role tracking on, write one prompt per role and viewport, holding only the steps that run for that role and viewport, and each prompt's Expected holds the common result and that role's line. With cases, write one prompt per pass of `passes <id>`: per role, case and viewport. Each one holds the steps that run in that case, the role line that applies in that case, and the case's Preconditions line, which names the record the user opens.
