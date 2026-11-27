@@ -13,19 +13,24 @@ function realOrNull(file) {
   }
 }
 
-// A proof is accepted only when its real path (symlinks followed) is strictly inside the real evidence folder,
-// and that folder is itself strictly inside the real project root.
+// The real evidence folder, or null when the config's value is not a string (a hand-edited config can hold anything)
+// or the folder is missing or not strictly inside the real project root.
+function evidenceDir(root, config) {
+  if (typeof config.paths.evidence !== 'string') return null
+  const evidence = realOrNull(path.resolve(root, config.paths.evidence))
+  const base = realOrNull(root)
+  return evidence && base && evidence.startsWith(base + path.sep) ? evidence : null
+}
+
+// A proof is accepted only when its real path (symlinks followed) is strictly inside the real evidence folder.
 export function checkProof(root, config, rel) {
   if (typeof rel !== 'string' || rel === '') return { reason: 'not a path' }
   const type = PROOF_TYPES[path.extname(rel).toLowerCase()]
   if (!type) return { reason: 'not a proof file' }
   const file = realOrNull(path.resolve(root, rel))
   if (!file) return { reason: 'missing' }
-  if (typeof config.paths.evidence !== 'string') return { reason: 'outside evidence' } // A hand-edited config can hold anything.
-  const evidence = realOrNull(path.resolve(root, config.paths.evidence))
-  const base = realOrNull(root)
-  if (!evidence || !base || !evidence.startsWith(base + path.sep)) return { reason: 'outside evidence' }
-  if (!file.startsWith(evidence + path.sep)) return { reason: 'outside evidence' }
+  const evidence = evidenceDir(root, config)
+  if (!evidence || !file.startsWith(evidence + path.sep)) return { reason: 'outside evidence' }
   let stat
   try {
     stat = fs.statSync(file)

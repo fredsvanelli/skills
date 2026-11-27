@@ -106,16 +106,13 @@ function rawFrontmatter(root, rb) {
   return { data, body: parts ? parts.body : '' }
 }
 
-const PROOF_VIEW_TYPES = { 'video/webm': 'video', 'image/gif': 'gif' }
-
 // The newest report with a proof file that is still on disk, for the page to play. Null when there is none.
-function proofOf(root, config, id) {
-  const reports = listReports(root, config.paths.runbooks, id)
+function proofOf(root, config, reports) {
   for (const [at, report] of reports.entries()) {
     const files = []
     report.proofs.forEach((rel, index) => {
       const checked = checkProof(root, config, rel) // A file that vanishes while it is checked answers "missing".
-      if (checked.type) files.push({ index, label: path.basename(rel, path.extname(rel)), type: PROOF_VIEW_TYPES[checked.type] })
+      if (checked.type) files.push({ index, label: path.basename(rel, path.extname(rel)), type: checked.type === 'video/webm' ? 'video' : 'gif' })
     })
     if (files.length === 0) continue
     const newer = at > 0 ? reports[0] : null // The newest report, so a green proof never hides a later failed run.
@@ -135,7 +132,8 @@ export function runbookView(root, config, id, { today }) {
   const rb = loadRunbooks(root, config).find((r) => r.id === id)
   if (!rb) return null
   const runbooksDir = config.paths.runbooks
-  const row = rowOf(rb, listReports(root, runbooksDir, rb.id).length, { today, staleDays: config.staleDays })
+  const allReports = listReports(root, runbooksDir, rb.id)
+  const row = rowOf(rb, allReports.length, { today, staleDays: config.staleDays })
   const { data, body } = rawFrontmatter(root, rb)
 
   const name = reportFileName(rb.lastRun)
@@ -175,7 +173,7 @@ export function runbookView(root, config, id, { today }) {
     // True when last_run cites no report, or when any report it cites is on this machine.
     reportOnDisk: name === null || report !== null || reports.some((entry) => entry.onDisk),
     reports,
-    proof: proofOf(root, config, rb.id),
+    proof: proofOf(root, config, allReports),
     warnings: rb.warnings,
   }
 }

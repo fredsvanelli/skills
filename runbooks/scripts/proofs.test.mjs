@@ -171,6 +171,8 @@ test('prune-proofs CLI prints deleted and skipped lines and exits non-zero on a 
   assert.equal(ok.code, 0)
   assert.equal(ok.stdout, `deleted ${video(RUN1)}\nskipped ../x.gif: missing\n`)
   assert.deepEqual(JSON.parse(run(['prune-proofs', 'billing.pay', '--keep', RUN2, '--root', root, '--json']).stdout), { kept: RUN2, deleted: [], skipped: [{ path: video(RUN1), reason: 'missing' }, { path: '../x.gif', reason: 'missing' }] })
+  // parseArgs reads "--json <id>" as a value, so the id can follow --json.
+  assert.equal(JSON.parse(run(['prune-proofs', '--json', 'billing.pay', '--keep', RUN2, '--root', root]).stdout).kept, RUN2)
 }))
 
 test('checkProof rejects a directory named like a proof', () => withProject(({ root, config }) => {
