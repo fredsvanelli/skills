@@ -53,4 +53,4 @@ These skills end by pointing at a later skill. In this project the next SPEC-SS 
 - What it is: Claude and Codex plugins
 - Language: JavaScript (Node 18+, ES modules)
 - Unit tests: Node's built-in test runner (`node --test`): `npm --prefix runbooks test` and `node --test "utils/**/*.test.mjs"`
-- Not decided yet: E2E tests. Ask the user before choosing one.
+- E2E tests: `@playwright/test` in `runbooks/e2e`, run with `npm --prefix runbooks run e2e`
