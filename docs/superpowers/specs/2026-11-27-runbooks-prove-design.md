@@ -21,7 +21,7 @@ The video must be short. The stretches where the screen sits still while the age
 
 - `api` runbooks. They have no screen to record. `prove` refuses them and points to `/runbooks:run`.
 - Partial runs (`--steps`, `--role`, `--case`, `--merge`), `--record`, several ids, `--capability` and `--affected`. A prove is evidence of one whole flow. Add these when someone asks for them.
-- Committing the proofs or attaching them to the PR. They stay local, like screenshots and reports.
+- Committing the proofs or attaching them to the PR. They stay local, like screenshots and reports. Publishing them to the PR through `utils:generate-pr-description` and the `pr-assets` branch (root ADR 0001) is a separate issue, opened after this design is approved.
 - Editing the video (cutting, speed changes, sound) and new dependencies such as ffmpeg.
 
 ## Anti-goals
@@ -36,7 +36,7 @@ The video must be short. The stretches where the screen sits still while the age
 2. **chrome: the Claude in Chrome `gif_creator` (chosen for `chrome`).** It captures frames around actions only, with click indicators, action labels and a progress bar. Cost: a GIF is heavier and lower quality than a video. It downloads to the browser's download folder, and the agent moves it. Login stays manual, as in mode `chrome`.
 3. **The Playwright MCP video tools, then cut the idle stretches (rejected).** `@playwright/mcp@0.0.83` with `--caps=devtools` has `browser_start_video`, `browser_video_chapter` and `browser_video_show_actions`. The recorder writes frames with real timestamps, so the agent's thinking time becomes frozen video, and cutting it needs ffmpeg on the machine. That is a new dependency, and nobody confirmed that the ffmpeg bundled with Playwright has the filters needed.
 
-The user picked 1 for `headed` and 2 for `chrome`, and said a prove counts as a normal run.
+The user picked 1 for `headed` and 2 for `chrome`, and said a prove counts as a normal run. ADR 0015 (`runbooks/docs/adr/0015-proofs-record-through-a-generated-script.md`) records why.
 
 ## Design
 
@@ -78,6 +78,8 @@ It follows `instructions/run.md` with mode `script` (headed) or `chrome`, as a f
 - otherwise the pass's parts joined with `-`: role, case (left out when it is `*` or `null`), viewport. Example: `editor-vip-team-desktop.webm`.
 
 A pass with `no-account` has no proof.
+
+**Older proofs.** A runbook keeps only its newest proofs (user's decision). After the new report is written with at least one proof, `prove` runs `runbooks.mjs prune-proofs <id> --keep <run id>`. The script, never the agent, deletes the proof files (`.webm`, `.gif`) that the `proofs` keys of the runbook's older reports list, and only those inside `paths.evidence` (resolved with `fs.realpathSync`), as `last-run` writes cells so the agent never does (ADR 0012). It prints each deleted path, and each path it skipped with the reason. It deletes nothing before that point, so a prove that fails to save a proof leaves the old ones. Screenshots and reports stay. The older reports keep their `proofs` keys, and the UI skips files that are gone.
 
 **headed (script + video):**
 
@@ -150,6 +152,7 @@ Anything else gets 404. The route supports `Range: bytes=a-b` with a 206 respons
 - `commands/help.md`: the `prove` row, and `prove` in the area map. It says that `prove --mode headed` runs a Playwright script in a visible window, not the Playwright MCP server that `run --mode headed` uses.
 - `runbooks/README.md` and `templates/readme.md`: the command.
 - `references/run-modes.md`: the "Proofs" section.
+- `commands/run.md`, step 9 (Close): after a full run (no `--steps`, `--role` or `--case`) of a `ui` runbook with `result: passed`, offer `/runbooks:prove <id>` to record a proof for the PR's reviewers. (User's decision.)
 - `references/format.md`: the `proofs` key.
 - `CHANGELOG.md` 1.20.0, and both `plugin.json` files at 1.20.0.
 - `runbooks/CONTEXT.md`: the term **Proof** (done in Interview).
@@ -163,6 +166,7 @@ Anything else gets 404. The route supports `Range: bytes=a-b` with a 206 respons
   - a 206 with the right bytes for a Range request;
   - 404 for an index out of bounds, a report not on disk, a path outside `paths.evidence` (including `..` and a symlink out), and another extension;
   - no `x-runbooks` header needed on `/media`.
+- `prune-proofs`: deletes the older reports' proof files and keeps the `--keep` report's. It skips a path outside `paths.evidence` (`..` and a symlink out), another extension, and a missing file. It leaves screenshots, reports and other runbooks' proofs alone.
 - `models`: `prove` is a command, with the default `sonnet` on Claude.
 - `plugin`: the command list includes `prove`, and the Codex mirror exists.
 
