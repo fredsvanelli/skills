@@ -731,11 +731,14 @@
         // The frame at 0.5 s: the first one is usually the blank page.
         still = Object.assign(el('video'), { muted: true, preload: 'metadata', src: `${src}#t=0.5` })
         pill.hidden = true
-        still.addEventListener('loadedmetadata', () => {
+        // durationchange too: a WebM without a duration header reports Infinity first and the real duration later.
+        const showDuration = () => {
           if (!Number.isFinite(still.duration)) return
           pill.textContent = clock(still.duration)
           pill.hidden = false
-        })
+        }
+        still.addEventListener('loadedmetadata', showDuration)
+        still.addEventListener('durationchange', showDuration)
       } else {
         still = Object.assign(el('img'), { alt: '', src })
         pill.textContent = 'GIF'

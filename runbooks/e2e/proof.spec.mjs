@@ -129,6 +129,17 @@ test('a video without a known duration has no pill', async ({ page }, testInfo) 
   await expect(thumbs(page).nth(0).locator('.pill')).not.toHaveText(/NaN/)
 })
 
+test('a video whose duration turns finite later gets its pill then', async ({ page }, testInfo) => {
+  // A WebM without a duration header reports Infinity first and the real duration on durationchange.
+  await page.addInitScript(() => Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get: () => window.lateDuration ?? Infinity }))
+  await open(page, testInfo)
+  const still = thumbs(page).nth(0).locator('video')
+  await expect.poll(() => still.evaluate((v) => v.readyState)).toBeGreaterThanOrEqual(1)
+  await expect(thumbs(page).nth(0).locator('.pill')).toBeHidden()
+  await still.evaluate((v) => { window.lateDuration = 65; v.dispatchEvent(new Event('durationchange')) })
+  await expect(thumbs(page).nth(0).locator('.pill')).toHaveText('1:05')
+})
+
 test('a duration just under a minute rounds to the next minute', async ({ page }, testInfo) => {
   await page.addInitScript(() => Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get: () => 59.7 }))
   await open(page, testInfo)
