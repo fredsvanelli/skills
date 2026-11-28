@@ -96,8 +96,7 @@
   .proof-meta { margin: 0 0 12px; font: 13px var(--mono); overflow-wrap: anywhere; }
   /* The main player stays hidden until a thumb is picked. Flat: no border, no radius. */
   .proof .stage { margin: 0 0 20px; }
-  .proof .stage[hidden] { display: none; }
-  .proof .stage video, .proof .stage img { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #000; border: 0; border-radius: 0; }
+  .proof .stage video, .proof .stage img { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #000; }
   .proof .stage-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 10px; }
   .proof .stage-title { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
   .proof .close { flex-shrink: 0; padding: 0; border: 0; background: none; color: var(--muted); font: 13px var(--mono); cursor: pointer; }
@@ -118,7 +117,6 @@
   .proof .thumb:hover .play, .proof .thumb:focus-visible .play { background: var(--accent); }
   .proof .thumb[aria-current="true"] .play { display: none; }
   .proof .pill { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgb(0 0 0 / .8); color: #fff; font: 500 12px/1.5 var(--mono); }
-  .proof .pill[hidden] { display: none; }
   .proof .thumb .title { display: block; margin-top: 8px; color: var(--fg); font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 
   .counters { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 32px; }
@@ -709,7 +707,6 @@
     const stage = el('div', 'stage', screen, el('div', 'stage-bar', title, close))
     stage.hidden = true
     const thumbs = []
-    let opener = null
     const pick = (current) => thumbs.forEach((b) => b.setAttribute('aria-current', String(b === current)))
     const open = (file, src, button) => {
       if (button.getAttribute('aria-current') === 'true') return // Already playing: leave it.
@@ -719,11 +716,10 @@
       title.textContent = file.label
       stage.hidden = false
       pick(button)
-      opener = button
       stage.scrollIntoView({ block: 'nearest' })
     }
     // Focus goes back to the thumb that opened the player, not to the hidden Close button.
-    close.addEventListener('click', () => { screen.replaceChildren(); stage.hidden = true; pick(null); opener?.focus(); opener = null })
+    close.addEventListener('click', () => { screen.replaceChildren(); stage.hidden = true; thumbs.find((b) => b.getAttribute('aria-current') === 'true')?.focus(); pick(null) })
 
     // Round the total first, so 59.7 s reads 1:00 and not 0:60.
     const clock = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
