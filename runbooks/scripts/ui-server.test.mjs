@@ -365,3 +365,37 @@ test('/media keeps the Host check', async (t) => {
   })
   assert.equal(status, 403)
 })
+
+test('/media aborts the response when the file fails mid-transfer, and the server keeps running', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  const { Readable } = await import('node:stream')
+  const failing = t.mock.method(fs, 'createReadStream', () => {
+    const stream = new Readable({ read() {} })
+    setImmediate(() => {
+      stream.emit('open')
+      stream.push(Buffer.alloc(10))
+      setImmediate(() => stream.destroy(new Error('EIO')))
+    })
+    return stream
+  })
+  const res = await fetch(`${base}/media/runs/${PROOF_REPORT}/0`)
+  assert.equal(res.status, 200)
+  await assert.rejects(res.arrayBuffer())
+  failing.mock.restore()
+  assert.equal((await fetch(`${base}/`)).status, 200)
+})
+
+test('/media answers a suffix range: -0 is unsatisfiable, a suffix past the size is the whole file', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  const url = `${base}/media/runs/${PROOF_REPORT}/0`
+  const none = await fetch(url, { headers: { range: 'bytes=-0' } })
+  assert.equal(none.status, 416)
+  assert.equal(none.headers.get('content-range'), 'bytes */1000')
+  await none.arrayBuffer()
+  const all = await fetch(url, { headers: { range: 'bytes=-5000' } })
+  assert.equal(all.status, 206)
+  assert.equal(all.headers.get('content-range'), 'bytes 0-999/1000')
+  assert.equal((await all.arrayBuffer()).byteLength, 1000)
+})

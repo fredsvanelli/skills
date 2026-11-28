@@ -36,14 +36,16 @@ function decode(segment) {
 function parseRange(header, size) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? '')
   if (!match || (match[1] === '' && match[2] === '')) return null
-  if (match[1] === '') {
-    const last = Number(match[2])
-    return last === 0 || size === 0 ? 'unsatisfiable' : { start: Math.max(size - last, 0), end: size - 1 }
-  }
+  if (match[1] === '') return suffixRange(Number(match[2]), size)
   const start = Number(match[1])
   if (match[2] !== '' && Number(match[2]) < start) return null
   if (start >= size) return 'unsatisfiable'
   return { start, end: match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1) }
+}
+
+// bytes=-<last>: the file's last bytes. -0, or any suffix of an empty file, has no bytes to send.
+function suffixRange(last, size) {
+  return last === 0 || size === 0 ? 'unsatisfiable' : { start: Math.max(size - last, 0), end: size - 1 }
 }
 
 export function createUiServer({ root, configPath, today = todayLocal, html = () => fs.readFileSync(PAGE, 'utf8') }) {
