@@ -31,7 +31,7 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
 | `lifecycle` | `templates/readme.md` (Lifecycle), `skills/runbooks/references/format.md` (Status, Placeholders, Step states), `skills/runbooks/instructions/map.md`, `skills/runbooks/instructions/create.md`, `skills/runbooks/instructions/update.md`, `commands/orchestrator.md` |
 | `scenarios` | `skills/scenarios/SKILL.md`, `skills/runbooks/instructions/create.md` |
 | `config` | `skills/runbooks/references/config.md`, `commands/setup.md`, `commands/settings.md`, `docs/adr/0007-ui-tests-may-live-in-another-repo.md` |
-| `run` | `skills/runbooks/references/run-modes.md`, `commands/run.md`, `skills/runbooks/instructions/run.md`, `commands/check.md` |
+| `run` | `skills/runbooks/references/run-modes.md`, `commands/run.md`, `skills/runbooks/instructions/run.md`, `commands/check.md`, `commands/prove.md`, `skills/runbooks/instructions/prove.md` |
 | `scripts` | `skills/runbooks/instructions/to-test.md`, `skills/runbooks/references/format.md` (What a step can verify, Scripts of api runbooks), `docs/adr/0001-api-runbooks-run-through-their-script.md`, `docs/adr/0007-ui-tests-may-live-in-another-repo.md` |
 | `coverage` | `skills/runbooks/references/coverage.md`, `skills/runbooks/instructions/coverage.md`, `docs/adr/0002-endpoint-coverage-by-surface.md`, `docs/adr/0004-mocked-runbooks-never-cover-endpoints.md` |
 | `audit` | `skills/runbooks/instructions/audit.md`, `commands/list.md` (`--affected`) |
@@ -47,6 +47,8 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
 | `commands` | the `## Parameters` section and the opening paragraphs of every file in `commands/` |
 
 Every path is under `${RUNBOOKS_PLUGIN_ROOT}`.
+
+The `run` area also covers `/runbooks:prove`, which runs one `ui` runbook in full and records a proof of each pass. `prove --mode headed` runs a temporary Playwright script in a visible window, not the Playwright MCP server that `run --mode headed` uses.
 
 ## Dispatch
 

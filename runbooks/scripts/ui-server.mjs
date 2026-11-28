@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from './lib/args.mjs'
 import { loadConfig } from './lib/config.mjs'
 import { todayLocal } from './lib/stale.mjs'
+import { reportByName } from './lib/reports.mjs'
+import { checkProof } from './lib/proofs.mjs'
 import { runbooksView, runbookView, historyView, reportView, coverageView, rolesView, roleView } from './lib/explore.mjs'
 
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost', '[::1]']
@@ -29,12 +31,61 @@ function decode(segment) {
   }
 }
 
+// The bytes a Range header asks for: { start, end } (inclusive), 'unsatisfiable', or null to ignore it and send the whole
+// file (no header, multi-range, or a spec this parser does not know; RFC 9110 lets a server ignore a Range).
+function parseRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? '')
+  if (!match || (match[1] === '' && match[2] === '')) return null
+  if (match[1] === '') return suffixRange(Number(match[2]), size)
+  const start = Number(match[1])
+  if (match[2] !== '' && Number(match[2]) < start) return null
+  if (start >= size) return 'unsatisfiable'
+  return { start, end: match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1) }
+}
+
+// bytes=-<last>: the file's last bytes. -0, or any suffix of an empty file, has no bytes to send.
+function suffixRange(last, size) {
+  return last === 0 || size === 0 ? 'unsatisfiable' : { start: Math.max(size - last, 0), end: size - 1 }
+}
+
 export function createUiServer({ root, configPath, today = todayLocal, html = () => fs.readFileSync(PAGE, 'utf8') }) {
   const sendJson = (res, status, value) => {
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
     res.end(JSON.stringify(value))
   }
   const found = (res, value) => (value === null ? sendJson(res, 404, { error: 'not found' }) : sendJson(res, 200, value))
+
+  // Streams the proof at /media/runs/<report name>/<index>. Every failure, a file that vanished included, is a 404.
+  function media(req, res, name, index, rest) {
+    const notFound = () => sendJson(res, 404, { error: 'not found' })
+    if (name === undefined || !/^\d+$/.test(index ?? '') || rest.length > 0) return notFound()
+    let proof
+    let size
+    try {
+      const config = loadConfig(root, configPath)
+      const rel = reportByName(root, config.paths.runbooks, name)?.proofs[Number(index)]
+      proof = checkProof(root, config, rel)
+      if (!proof.file) return notFound()
+      size = fs.statSync(proof.file).size
+    } catch {
+      return notFound()
+    }
+    const range = parseRange(req.headers.range, size)
+    if (range === 'unsatisfiable') {
+      res.writeHead(416, { 'content-range': `bytes */${size}`, 'cache-control': 'no-store' })
+      return res.end()
+    }
+    const headers = { 'content-type': proof.type, 'accept-ranges': 'bytes', 'cache-control': 'no-store' }
+    if (range) Object.assign(headers, { 'content-range': `bytes ${range.start}-${range.end}/${size}`, 'content-length': range.end - range.start + 1 })
+    else headers['content-length'] = size
+    const stream = fs.createReadStream(proof.file, range ?? {})
+    stream.on('open', () => {
+      res.writeHead(range ? 206 : 200, headers)
+      stream.pipe(res)
+    })
+    stream.on('error', () => (res.headersSent ? res.destroy() : notFound()))
+    res.on('close', () => stream.destroy())
+  }
 
   function route(req, res, url) {
     const segments = url.pathname.split('/').slice(1).map(decode)
@@ -45,6 +96,8 @@ export function createUiServer({ root, configPath, today = todayLocal, html = ()
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
       return res.end(page)
     }
+    // <video src> cannot send x-runbooks; this route runs no command and serves only listed proofs inside paths.evidence.
+    if (first === 'media' && second === 'runs') return media(req, res, id, third, rest)
     if (first !== 'api') return sendJson(res, 404, { error: 'not found' })
     // A page on another site can send a plain GET, which would run the config's command sources. It
     // cannot add this header without a CORS preflight, and the server approves none.

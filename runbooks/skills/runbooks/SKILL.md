@@ -22,6 +22,7 @@ Each command file holds the procedure or, for the commands that run in a sub-age
 | write a new runbook from a spec, diff, ticket, description, code file, directory, route or placeholder | `/runbooks:create` | `${RUNBOOKS_PLUGIN_ROOT}/commands/create.md` |
 | change the steps of an existing runbook after the behavior changed | `/runbooks:update` | `${RUNBOOKS_PLUGIN_ROOT}/commands/update.md` |
 | execute runbooks, or produce a prompt for the Chrome extension | `/runbooks:run` | `${RUNBOOKS_PLUGIN_ROOT}/commands/run.md` |
+| record a video or GIF of a full run of one `ui` runbook, as a proof for a PR's reviewers | `/runbooks:prove` | `${RUNBOOKS_PLUGIN_ROOT}/commands/prove.md` |
 | see the result of a runbook's latest run, or whether it ever ran | `/runbooks:check` | `${RUNBOOKS_PLUGIN_ROOT}/commands/check.md` |
 | write or adopt the test script of a runbook (Playwright, Cypress, Jest, Vitest, PHPUnit, Pest, ...) | `/runbooks:to-test` | `${RUNBOOKS_PLUGIN_ROOT}/commands/to-test.md` |
 | check runbooks still match the code | `/runbooks:audit` | `${RUNBOOKS_PLUGIN_ROOT}/commands/audit.md` |

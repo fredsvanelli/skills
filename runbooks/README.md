@@ -13,6 +13,7 @@ UAT runbooks kept in `docs/runbooks/` as the project's verified knowledge base. 
 | `/runbooks:create` | `$runbooks:runbooks-create` | writes a runbook from a spec, diff, ticket, description, code file, directory, route or placeholder, filling the matching placeholder, with one step per happy path, expected error and edge case it finds in the code; for a `ui` runbook, asks the screen sizes it runs at and links its screens to their designs |
 | `/runbooks:update` | `$runbooks:runbooks-update` | updates the steps of a runbook after the behavior it records changed |
 | `/runbooks:run` | `$runbooks:runbooks-run` | runs runbooks: `ui` ones guided, headless, headed, in Claude in Chrome or as a prompt for the Chrome extension, once per screen size, comparing each linked screen with its design; `api` ones through their test script |
+| `/runbooks:prove` | `$runbooks:runbooks-prove` | runs one `ui` runbook in full and records a proof of each pass: a video in a visible Playwright window (`headed`) or a GIF in Claude in Chrome (`chrome`). The Runbooks UI plays the latest one |
 | `/runbooks:check` | `$runbooks:runbooks-check` | shows the result of a runbook's latest run, or says it was never run |
 | `/runbooks:to-test` | `$runbooks:runbooks-to-test` | writes or adopts the test script of a runbook, in the project's test library |
 | `/runbooks:audit` | `$runbooks:runbooks-audit` | checks runbooks still match the code |
@@ -91,3 +92,4 @@ session to load the refreshed copy. For Claude:
     claude --plugin-dir runbooks
 
 Run `/reload-plugins` after editing. Tests: `yarn --cwd runbooks test` (Node 18+).
+E2E (needs Node 20+, unlike the plugin itself): `npm --prefix runbooks ci && npx --prefix runbooks playwright install chromium && npm --prefix runbooks run e2e`.

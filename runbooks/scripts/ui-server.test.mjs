@@ -233,3 +233,169 @@ test('uiCliOptions rejects a port that is not an integer from 0 to 65535', () =>
     assert.throws(() => uiCliOptions(['--port', bad]), /^Error: --port must be an integer from 0 to 65535$/)
   }
 })
+
+const PROOF_REPORT = '2026-10-02-0900-billing.issue-invoice.md'
+const PROOF_DIR = '.runbooks/evidence/2026-10-02-0900-billing.issue-invoice'
+
+// A report that lists two proofs inside evidence and one outside, each proof 1000 bytes.
+function writeProofs(root) {
+  const runs = path.join(root, 'docs/runbooks/_runs')
+  fs.writeFileSync(path.join(runs, PROOF_REPORT), [
+    '---',
+    'run: 2026-10-02-0900-billing.issue-invoice',
+    'result: passed',
+    `proofs: [${PROOF_DIR}/video.webm, ${PROOF_DIR}/video.gif, /etc/hosts.webm]`,
+    '---',
+    '# Run',
+    '',
+  ].join('\n'))
+  fs.mkdirSync(path.join(root, PROOF_DIR), { recursive: true })
+  const bytes = Buffer.alloc(1000)
+  for (let i = 0; i < bytes.length; i++) bytes[i] = i % 251
+  for (const file of ['video.webm', 'video.gif']) fs.writeFileSync(path.join(root, PROOF_DIR, file), bytes)
+  return bytes
+}
+
+test('/media serves a listed webm and gif without the x-runbooks header', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  for (const [index, type] of [[0, 'video/webm'], [1, 'image/gif']]) {
+    const res = await fetch(`${base}/media/runs/${PROOF_REPORT}/${index}`)
+    assert.equal(res.status, 200)
+    assert.equal(res.headers.get('content-type'), type)
+    assert.equal(res.headers.get('accept-ranges'), 'bytes')
+    assert.equal(res.headers.get('cache-control'), 'no-store')
+    assert.equal(res.headers.get('content-length'), '1000')
+    assert.equal((await res.arrayBuffer()).byteLength, 1000)
+  }
+})
+
+test('/media answers a Range with 206 and the right bytes', async (t) => {
+  const { base, root } = await start(t)
+  const bytes = writeProofs(root)
+  const url = `${base}/media/runs/${PROOF_REPORT}/0`
+  for (const [range, from, to] of [['bytes=0-99', 0, 99], ['bytes=900-', 900, 999], ['bytes=-100', 900, 999], ['bytes=950-5000', 950, 999]]) {
+    const res = await fetch(url, { headers: { range } })
+    assert.equal(res.status, 206, range)
+    assert.equal(res.headers.get('content-range'), `bytes ${from}-${to}/1000`)
+    assert.equal(res.headers.get('content-length'), String(to - from + 1))
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), bytes.subarray(from, to + 1))
+  }
+})
+
+test('/media ignores a Range it does not understand and sends the whole file', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  for (const range of ['bytes=-', 'bytes=0-1,5-9', 'items=0-5', 'bytes=5-2']) {
+    const res = await fetch(`${base}/media/runs/${PROOF_REPORT}/0`, { headers: { range } })
+    assert.equal(res.status, 200, range)
+    assert.equal((await res.arrayBuffer()).byteLength, 1000)
+  }
+})
+
+test('/media answers 416 for a range past the end', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  for (const range of ['bytes=5000-', 'bytes=1000-']) {
+    const res = await fetch(`${base}/media/runs/${PROOF_REPORT}/0`, { headers: { range } })
+    assert.equal(res.status, 416, range)
+    assert.equal(res.headers.get('content-range'), 'bytes */1000')
+    await res.arrayBuffer()
+  }
+})
+
+test('/media answers 404 for anything not a listed proof inside evidence', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  fs.writeFileSync(path.join(root, PROOF_DIR, 'video.gif'), '')
+  const urls = [
+    `${PROOF_REPORT}/2`,
+    `${PROOF_REPORT}/3`,
+    `${PROOF_REPORT}/x`,
+    `${PROOF_REPORT}/-1`,
+    `${PROOF_REPORT}`,
+    `2026-10-09-0900-nothing.here.md/0`,
+    `..%2Frunbooks.config.json/0`,
+    `../${PROOF_REPORT}/0`,
+  ]
+  for (const url of urls) {
+    const res = await fetch(`${base}/media/runs/${url}`)
+    assert.equal(res.status, 404, url)
+    assert.deepEqual(await res.json(), { error: 'not found' })
+  }
+  fs.rmSync(path.join(root, PROOF_DIR, 'video.webm'))
+  const gone = await fetch(`${base}/media/runs/${PROOF_REPORT}/0`)
+  assert.equal(gone.status, 404)
+  assert.deepEqual(await gone.json(), { error: 'not found' })
+})
+
+test('/media answers 404 and the runbook page still loads when paths.evidence is not a string', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  const file = path.join(root, 'docs/runbooks/runbooks.config.json')
+  const config = JSON.parse(fs.readFileSync(file, 'utf8'))
+  for (const evidence of [null, 5]) {
+    fs.writeFileSync(file, JSON.stringify({ ...config, paths: { ...config.paths, evidence } }))
+    const media = await fetch(`${base}/media/runs/${PROOF_REPORT}/0`)
+    assert.equal(media.status, 404, `evidence ${JSON.stringify(evidence)}`)
+    const page = await fetch(`${base}/api/runbook/billing.issue-invoice`, { headers: { 'x-runbooks': '1' } })
+    assert.equal(page.status, 200, `evidence ${JSON.stringify(evidence)}`)
+    assert.equal((await page.json()).proof, null)
+  }
+})
+
+test('/media answers 404 for a proof that is a dangling symlink', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  const file = path.join(root, PROOF_DIR, 'video.webm')
+  // realpath fails on the dangling link, so the proof counts as missing.
+  fs.rmSync(file)
+  fs.symlinkSync(path.join(root, 'nowhere.webm'), file)
+  assert.equal((await fetch(`${base}/media/runs/${PROOF_REPORT}/0`)).status, 404)
+})
+
+test('/media keeps the Host check', async (t) => {
+  const { port, root } = await start(t)
+  writeProofs(root)
+  const status = await new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port, path: `/media/runs/${PROOF_REPORT}/0`, headers: { host: 'evil.example' } }, (res) => {
+      res.resume()
+      resolve(res.statusCode)
+    }).on('error', reject)
+  })
+  assert.equal(status, 403)
+})
+
+test('/media aborts the response when the file fails mid-transfer, and the server keeps running', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  const { Readable } = await import('node:stream')
+  const failing = t.mock.method(fs, 'createReadStream', () => {
+    const stream = new Readable({ read() {} })
+    setImmediate(() => {
+      stream.emit('open')
+      stream.push(Buffer.alloc(10))
+      setImmediate(() => stream.destroy(new Error('EIO')))
+    })
+    return stream
+  })
+  const res = await fetch(`${base}/media/runs/${PROOF_REPORT}/0`)
+  assert.equal(res.status, 200)
+  await assert.rejects(res.arrayBuffer())
+  failing.mock.restore()
+  assert.equal((await fetch(`${base}/`)).status, 200)
+})
+
+test('/media answers a suffix range: -0 is unsatisfiable, a suffix past the size is the whole file', async (t) => {
+  const { base, root } = await start(t)
+  writeProofs(root)
+  const url = `${base}/media/runs/${PROOF_REPORT}/0`
+  const none = await fetch(url, { headers: { range: 'bytes=-0' } })
+  assert.equal(none.status, 416)
+  assert.equal(none.headers.get('content-range'), 'bytes */1000')
+  await none.arrayBuffer()
+  const all = await fetch(url, { headers: { range: 'bytes=-5000' } })
+  assert.equal(all.status, 206)
+  assert.equal(all.headers.get('content-range'), 'bytes 0-999/1000')
+  assert.equal((await all.arrayBuffer()).byteLength, 1000)
+})

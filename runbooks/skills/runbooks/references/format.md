@@ -313,6 +313,8 @@ A step depends on another when the parent's failure invalidates the child's resu
 
 Only run reports hold step states. With `viewports`, a step has one state per viewport it runs at. With role tracking on, it has one state per role too. With cases, it has one state per role, case and viewport, and a role that runs once records its states under the case `*`.
 
+A run report's frontmatter may also hold `proofs`: the project-relative paths of the video or GIF files that show the run, in pass order. Missing means none, and only `/runbooks:prove` writes it.
+
 | State | Use when |
 |---|---|
 | `passed` | the expected result appeared |

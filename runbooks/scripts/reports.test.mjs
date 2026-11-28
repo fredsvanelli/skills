@@ -76,6 +76,23 @@ test('a Viewport column gives one step entry per viewport', () => {
   assert.deepEqual(r.viewports, ['desktop 1280x800', 'mobile 390x844'])
 })
 
+test('reports read proofs as a list of paths', () => {
+  const dir = project({
+    '2026-10-01-0900-billing.pay.md': report({ run: '2026-10-01-0900-billing.pay', table: TABLE, extra: 'proofs: [.runbooks/evidence/r1/video.webm]\n' }),
+  })
+  assert.deepEqual(listReports(dir, RUNBOOKS, 'billing.pay')[0].proofs, ['.runbooks/evidence/r1/video.webm'])
+  assert.deepEqual(reportByName(dir, RUNBOOKS, '2026-10-01-0900-billing.pay.md').proofs, ['.runbooks/evidence/r1/video.webm'])
+})
+
+test('proofs is [] when missing or not a list', () => {
+  const read = (extra) => listReports(project({
+    '2026-10-01-0900-billing.pay.md': report({ run: '2026-10-01-0900-billing.pay', table: TABLE, extra }),
+  }), RUNBOOKS, 'billing.pay')[0].proofs
+  assert.deepEqual(read(''), [])
+  assert.deepEqual(read('proofs: oops\n'), [])
+  assert.deepEqual(read('proofs: [a.webm, 3]\n'), ['a.webm', '3'])
+})
+
 test('the column order comes from the header row', () => {
   const table = `| Step | Viewport | State | Seen | Evidence |
 |---|---|---|---|---|

@@ -125,7 +125,7 @@ test('templates parse', () => {
 })
 
 const COMMANDS = {
-  '': ['audit', 'check', 'coverage', 'create', 'help', 'list', 'map', 'orchestrator', 'run', 'settings', 'setup', 'to-test', 'ui', 'update', 'upgrade', 'whats-next'],
+  '': ['audit', 'check', 'coverage', 'create', 'help', 'list', 'map', 'orchestrator', 'prove', 'run', 'settings', 'setup', 'to-test', 'ui', 'update', 'upgrade', 'whats-next'],
   roles: ['create', 'delete', 'generate', 'list', 'update'],
   contexts: ['create', 'delete', 'list', 'update'],
   permissions: ['manage'],
@@ -184,7 +184,7 @@ test('the dispatch reference has the sections the commands link to', () => {
   ])
 })
 
-const DISPATCHING = ['run', 'coverage', 'help', 'whats-next', 'map', 'audit', 'roles:generate', 'create', 'update', 'to-test']
+const DISPATCHING = ['run', 'prove', 'coverage', 'help', 'whats-next', 'map', 'audit', 'roles:generate', 'create', 'update', 'to-test']
 
 for (const name of DISPATCHING) {
   test(`${name} is a dispatch file with an instructions file`, () => {
@@ -206,6 +206,50 @@ for (const rel of findFiles(PLUGIN_ROOT, 'commands/**/*.md')) {
     if (!DISPATCHING.includes(name) && name !== 'orchestrator') assert.match(command, /^## Model$/m)
   })
 }
+
+test('prove pins its proof rules', () => {
+  const procedure = readPlugin('skills/runbooks/instructions/prove.md')
+  const modes = readPlugin('skills/runbooks/references/run-modes.md')
+  const start = modes.indexOf('\n## Proofs\n')
+  assert.ok(start !== -1, 'run-modes.md has a Proofs section')
+  const next = modes.indexOf('\n## ', start + 1)
+  const proofs = modes.slice(start, next === -1 ? undefined : next)
+  const text = `${procedure}\n${proofs}`
+  assert.match(proofs, /storageState/)
+  const preLogin = proofs.indexOf('login.storageState()')
+  assert.ok(preLogin !== -1 && /context that does not record/.test(proofs.slice(0, preLogin)), 'the pre-login runs in a context that does not record')
+  assert.ok(preLogin < proofs.indexOf('recordVideo'), 'the pre-login comes before the recorded context')
+  assert.match(text, /saveAs/)
+  assert.match(procedure, /prune-proofs <id> --keep <run id>/)
+  const report = procedure.indexOf('templates/run-report.md')
+  assert.ok(report !== -1 && report < procedure.indexOf('prune-proofs <id> --keep <run id>'), 'prune-proofs runs after the report is written')
+  assert.match(text, /git check-ignore -q/)
+  assert.match(text, /slowMo: 250/)
+  assert.match(text, /1500 ms/)
+  assert.match(text, /gif_creator/)
+  assert.match(text, /javascript_tool/)
+  assert.match(text, /api.*\/runbooks:run/)
+  const dispatch = readPlugin('commands/prove.md')
+  assert.match(dispatch, /git check-ignore -q/)
+  assert.match(dispatch, /api.*\/runbooks:run/)
+  assert.match(procedure, /stop the upstream server, then report `status: blocked`/)
+  assert.match(procedure, /mid-pass/)
+  assert.match(proofs, /mid-pass.*Notes and `summary:` name the proof and the step/s)
+  assert.match(proofs, /context\.on\('page'/)
+  assert.doesNotMatch(proofs, /context\.pages\(\)/)
+  const closeAt = proofs.indexOf('await context.close()')
+  const deleteOthers = proofs.search(/await p\.video\(\)\?\.delete\(\)/)
+  assert.ok(closeAt !== -1 && deleteOthers > closeAt, 'the other pages\' videos are deleted after context.close()')
+  assert.ok(proofs.indexOf("context.on('page'") < closeAt, 'pages are collected before the context closes')
+  assert.match(proofs, /shows only the main tab/)
+})
+
+test('run offers prove after a full green ui run', () => {
+  assert.match(readPlugin('commands/run.md'), /\/runbooks:prove <id>/)
+  const help = readPlugin('commands/help.md')
+  assert.match(help, /prove/)
+  assert.match(help, /not the Playwright MCP/)
+})
 
 test('run escalates through its instructions file', () => {
   const instructions = fs.readFileSync(path.join(PLUGIN_ROOT, 'skills/runbooks/instructions/run.md'), 'utf8')

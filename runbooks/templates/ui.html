@@ -89,6 +89,35 @@
   .warn { margin-bottom: 28px; padding: 14px 20px; border: 1px solid color-mix(in srgb, var(--blocked) 45%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--blocked) 8%, transparent); }
   .warn b { display: block; margin-bottom: 4px; color: var(--blocked); font: 600 14px var(--mono); }
   .warn ul { margin: 0; padding-left: 20px; font: 13px var(--mono); overflow-wrap: anywhere; }
+  .proof { margin-bottom: 28px; }
+  .proof h4 { margin-top: 0; }
+  .proof .warn { margin-bottom: 12px; }
+  .proof .warn p { margin: 0; }
+  .proof-meta { margin: 0 0 12px; font: 13px var(--mono); overflow-wrap: anywhere; }
+  /* The main player stays hidden until a thumb is picked. Flat: no border, no radius. */
+  .proof .stage { margin: 0 0 20px; }
+  .proof .stage video, .proof .stage img { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: #000; }
+  .proof .stage-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 10px; }
+  .proof .stage-title { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+  .proof .close { flex-shrink: 0; padding: 0; border: 0; background: none; color: var(--muted); font: 13px var(--mono); cursor: pointer; }
+  .proof .close:hover, .proof .close:focus-visible { color: var(--fg); }
+  /* Up to 4 thumbs per row. */
+  .proof .gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px; margin: 0; padding: 0; list-style: none; }
+  @media (max-width: 1024px) { .proof .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .proof .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .proof .gallery { grid-template-columns: minmax(0, 1fr); } }
+  .proof .thumb { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+  .proof .thumb:focus-visible { outline: none; }
+  .proof .frame { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--panel); outline: 2px solid transparent; outline-offset: 2px; }
+  .proof .frame video, .proof .frame img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .proof .thumb:hover .frame, .proof .thumb:focus-visible .frame { outline-color: var(--muted); }
+  .proof .thumb[aria-current="true"] .frame { outline-color: var(--accent); }
+  .proof .play { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgb(0 0 0 / .6); transition: background .15s; }
+  .proof .play svg { width: 20px; height: 20px; margin-left: 3px; fill: #fff; }
+  .proof .thumb:hover .play, .proof .thumb:focus-visible .play { background: var(--accent); }
+  .proof .thumb[aria-current="true"] .play { display: none; }
+  .proof .pill { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: rgb(0 0 0 / .8); color: #fff; font: 500 12px/1.5 var(--mono); }
+  .proof .thumb .title { display: block; margin-top: 8px; color: var(--fg); font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 
   .counters { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 32px; }
   .counter { min-width: 150px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 13px; }
@@ -661,6 +690,74 @@
       el('p', null, 'Check the role lines, then run ', el('code', null, `/runbooks:update ${rb.id}`), '.'))]
   }
 
+  // The newest proof (screen recordings) of the runbook's latest run; a newer run without proofs shows a warning.
+  function proofPanel(rb) {
+    const proof = rb.proof
+    if (!proof) return []
+    const shown = (run) => `${run.date ?? 'unknown date'}, ${run.result ?? 'no result'}`
+    const newer = proof.newerRun
+    const warn = newer
+      ? el('div', 'warn', el('p', null, `Recorded on ${proof.date ?? 'unknown date'} (${proof.result ?? 'no result'}). A newer run exists: `,
+        link(reportHash(rb.id, newer.name), null, shown(newer))))
+      : null
+    // The main player, revealed above the gallery by a thumb.
+    const screen = el('div')
+    const title = el('strong', 'stage-title')
+    const close = Object.assign(el('button', 'close', 'Close ✕'), { type: 'button' })
+    const stage = el('div', 'stage', screen, el('div', 'stage-bar', title, close))
+    stage.hidden = true
+    const thumbs = []
+    const pick = (current) => thumbs.forEach((b) => b.setAttribute('aria-current', String(b === current)))
+    const open = (file, src, button) => {
+      if (button.getAttribute('aria-current') === 'true') return // Already playing: leave it.
+      screen.replaceChildren(file.type === 'video'
+        ? Object.assign(el('video'), { controls: true, autoplay: true, preload: 'metadata', src })
+        : Object.assign(el('img'), { alt: file.label, src }))
+      title.textContent = file.label
+      stage.hidden = false
+      pick(button)
+      stage.scrollIntoView({ block: 'nearest' })
+    }
+    // Focus goes back to the thumb that opened the player, not to the hidden Close button.
+    close.addEventListener('click', () => { screen.replaceChildren(); stage.hidden = true; thumbs.find((b) => b.getAttribute('aria-current') === 'true')?.focus(); pick(null) })
+
+    // Round the total first, so 59.7 s reads 1:00 and not 0:60.
+    const clock = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
+    const items = proof.files.map((file) => {
+      const src = `/media/runs/${enc(proof.name)}/${file.index}`
+      const pill = el('span', 'pill')
+      let still
+      if (file.type === 'video') {
+        // The frame at 0.5 s: the first one is usually the blank page.
+        still = Object.assign(el('video'), { muted: true, preload: 'metadata', src: `${src}#t=0.5` })
+        pill.hidden = true
+        // durationchange too: a WebM without a duration header reports Infinity first and the real duration later.
+        const showDuration = () => {
+          if (!Number.isFinite(still.duration)) return
+          pill.textContent = clock(still.duration)
+          pill.hidden = false
+        }
+        still.addEventListener('loadedmetadata', showDuration)
+        still.addEventListener('durationchange', showDuration)
+      } else {
+        still = Object.assign(el('img'), { alt: '', src })
+        pill.textContent = 'GIF'
+      }
+      const play = el('span', 'play')
+      play.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg>'
+      const button = el('button', 'thumb', el('span', 'frame', still, play, pill), el('span', 'title', file.label))
+      button.type = 'button'
+      button.setAttribute('aria-label', `Play ${file.label}`)
+      button.setAttribute('aria-current', 'false')
+      button.addEventListener('click', () => open(file, src, button))
+      thumbs.push(button)
+      return el('li', null, button)
+    })
+    return [el('section', 'proof', el('h4', null, 'Latest proof'), warn,
+      el('p', 'proof-meta', `Run ${proof.run} · ${shown(proof)} · `, link(reportHash(rb.id, proof.name), null, 'Open the report')),
+      stage, el('ul', 'gallery', ...items))]
+  }
+
   // Steps as a tree from their Parents lines. A step with two parents shows under each one; a parent missing from the runbook counts as none.
   function dependencyTree(steps) {
     const ids = new Set(steps.map((step) => step.step))
@@ -769,7 +866,7 @@
     if (failed) return showError(failed.error, view, failed === report ? 'Could not load this report' : undefined)
     const rb = detail.value
     const header = detailHeader(rb, tab, list.value.staleDays, reportName)
-    if (tab === 'runbook') view.replaceChildren(...header, ...reviewBanner(rb), metadataPanel(rb), ...bodyNodes(rb))
+    if (tab === 'runbook') view.replaceChildren(...header, ...reviewBanner(rb), ...proofPanel(rb), metadataPanel(rb), ...bodyNodes(rb))
     else if (reportName) view.replaceChildren(...header, reportPanel(report.value))
     else view.replaceChildren(...header, el('div', 'sub', `${plural(runs.value.runs.length, 'run')} on this machine`), historyList(rb, runs.value))
   }

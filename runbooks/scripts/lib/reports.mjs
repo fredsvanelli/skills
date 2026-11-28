@@ -63,6 +63,7 @@ function readReport(runsDir, runbooksDir, name) {
     roles: Array.isArray(data.roles) ? data.roles.map(String) : [],
     cases: Array.isArray(data.cases) ? data.cases.map(String) : [],
     viewports: Array.isArray(data.viewports) ? data.viewports.map(String) : [],
+    proofs: Array.isArray(data.proofs) ? data.proofs.map(String) : [],
     result: data.result ?? null,
     partial: data.partial === true,
     counts,
