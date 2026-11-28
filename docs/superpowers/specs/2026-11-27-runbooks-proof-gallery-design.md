@@ -21,11 +21,20 @@ The "Latest proof" block on the runbook page shows every pass of the proof as a 
 
 - No server-side thumbnails or durations (no ffmpeg, the plugin has no runtime deps).
 - No change to `proofOf`, the report, `/media`, or `prove`.
-- No playlist, autoplay of the next pass, or keyboard shortcuts beyond native button focus.
+- No remembered selection across reloads, no playlist, autoplay of the next pass, or keyboard shortcuts beyond native button focus.
 
-## Calls made without the user (correct them in Interview)
+## Decided in Interview
 
+- The title is the file name as it is, `video` included (one-pass run). No special label rule.
 - Thumbs are flat too (no radius), like the player.
+- The player starts playing when it opens (the click is the user gesture, so sound is allowed).
+- A GIF thumb animates in the gallery. Freezing it on its first frame would need a canvas: not worth it for the rarer `chrome` mode.
+- Clicking the thumb that is already playing does nothing: it keeps playing.
+- After a reload the player is closed. A link to one pass (in the URL hash) waits until someone asks for it.
+- No new term in `runbooks/CONTEXT.md` (gallery, thumb and player are screen words; **Proof** is already there) and no ADR (easy to reverse).
+
+## Calls made by the builder
+
 - The thumb image is the frame at 0.5 s (`<src>#t=0.5`, a video with `preload="metadata"`, muted): the first frame is usually the blank page.
 - A GIF has no duration the page can read without decoding it, so its pill says `GIF`. A video whose duration is not finite has no pill.
 - The playing thumb gets an accent outline and loses its play button (`aria-current="true"`).
