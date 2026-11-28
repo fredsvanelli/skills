@@ -127,6 +127,33 @@ test('a video without a known duration has no pill', async ({ page }, testInfo) 
   await expect(thumbs(page).nth(0).locator('.pill')).not.toHaveText(/NaN/)
 })
 
+test('a duration just under a minute rounds to the next minute', async ({ page }, testInfo) => {
+  await page.addInitScript(() => Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get: () => 59.7 }))
+  await open(page, testInfo)
+  await expect(thumbs(page).nth(0).locator('.pill')).toHaveText('1:00')
+})
+
+test('closing the player gives focus back to the thumb that opened it', async ({ page }, testInfo) => {
+  await open(page, testInfo)
+  await thumbs(page).nth(1).focus()
+  await page.keyboard.press('Enter')
+  await stage(page).getByRole('button', { name: 'Close' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(stage(page)).toBeHidden()
+  await expect(thumbs(page).nth(1)).toBeFocused()
+})
+
+test('switching between two video thumbs plays the second one', async ({ page }, testInfo) => {
+  videoProofs(testInfo.root, ['admin-desktop', 'viewer-desktop'])
+  await open(page, testInfo)
+  await thumbs(page).nth(0).click()
+  await expect(stage(page).locator('video')).toHaveAttribute('src', /\/0$/)
+  await thumbs(page).nth(1).click()
+  await expect(stage(page).locator('video')).toHaveCount(1)
+  await expect(stage(page).locator('video')).toHaveAttribute('src', /\/1$/)
+  await expect(stage(page).locator('.stage-title')).toHaveText('viewer-desktop')
+})
+
 test('at phone width the gallery is one column and does not scroll sideways', async ({ page }, testInfo) => {
   videoProofs(testInfo.root, ['admin-desktop', 'admin-mobile', 'editor-vip-team-mobile-quarterly-close'])
   await page.setViewportSize({ width: 375, height: 667 })

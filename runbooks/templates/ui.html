@@ -709,6 +709,7 @@
     const stage = el('div', 'stage', screen, el('div', 'stage-bar', title, close))
     stage.hidden = true
     const thumbs = []
+    let opener = null
     const pick = (current) => thumbs.forEach((b) => b.setAttribute('aria-current', String(b === current)))
     const open = (file, src, button) => {
       if (button.getAttribute('aria-current') === 'true') return // Already playing: leave it.
@@ -718,11 +719,14 @@
       title.textContent = file.label
       stage.hidden = false
       pick(button)
+      opener = button
       stage.scrollIntoView({ block: 'nearest' })
     }
-    close.addEventListener('click', () => { screen.replaceChildren(); stage.hidden = true; pick(null) })
+    // Focus goes back to the thumb that opened the player, not to the hidden Close button.
+    close.addEventListener('click', () => { screen.replaceChildren(); stage.hidden = true; pick(null); opener?.focus(); opener = null })
 
-    const clock = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+    // Round the total first, so 59.7 s reads 1:00 and not 0:60.
+    const clock = (s) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
     const items = proof.files.map((file) => {
       const src = `/media/runs/${enc(proof.name)}/${file.index}`
       const pill = el('span', 'pill')
