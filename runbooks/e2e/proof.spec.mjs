@@ -36,19 +36,50 @@ test.beforeEach(async ({}, testInfo) => {
 test.afterEach(async ({}, testInfo) => testInfo.cleanup?.())
 
 const open = (page, testInfo) => page.goto(`${testInfo.base}/#/runbook/${RUNBOOK}`)
+const thumbs = (page) => page.locator('.proof .thumb')
+const stage = (page) => page.locator('.proof .stage')
 
-test('the proof shows a loaded video, a decoded gif and no warning', async ({ page }, testInfo) => {
+// Replaces the newest run's proofs with copies of the fixture webm under the given names.
+function videoProofs(root, names) {
+  const dir = path.join(root, EVIDENCE)
+  for (const name of names) fs.copyFileSync(path.join(FIXTURES, 'proof.webm'), path.join(dir, `${name}.webm`))
+  report(root, '2026-10-02-0900', ['proofs:', ...names.map((name) => `  - ${EVIDENCE}/${name}.webm`)])
+}
+
+test('the gallery shows one thumb per pass with its title, pill and no player', async ({ page }, testInfo) => {
   await open(page, testInfo)
   await expect(page.getByRole('heading', { name: 'Latest proof' })).toBeVisible()
-  const video = page.locator('.proof video')
-  await expect.poll(() => video.evaluate((v) => v.readyState)).toBeGreaterThanOrEqual(1)
-  await expect.poll(() => page.locator('.proof img').evaluate((i) => i.naturalWidth)).toBeGreaterThan(0)
+  await expect(thumbs(page)).toHaveCount(2)
+  await expect(thumbs(page).locator('.title')).toHaveText(['proof', 'proof'])
+  await expect(thumbs(page).nth(0).locator('.pill')).toHaveText(/^\d+:\d{2}$/)
+  await expect(thumbs(page).nth(1).locator('.pill')).toHaveText('GIF')
+  await expect(thumbs(page).nth(0)).toHaveAttribute('aria-label', 'Play proof')
+  await expect(stage(page)).toBeHidden()
   await expect(page.locator('.proof .warn')).toHaveCount(0)
 })
 
-test('the video plays and seeks, so /media honours Range in a real browser', async ({ page }, testInfo) => {
+test('clicking a thumb reveals the player above the gallery', async ({ page }, testInfo) => {
   await open(page, testInfo)
-  const video = page.locator('.proof video')
+  await thumbs(page).nth(0).click()
+  await expect(stage(page)).toBeVisible()
+  await expect(stage(page).locator('.stage-title')).toHaveText('proof')
+  await expect(thumbs(page).nth(0)).toHaveAttribute('aria-current', 'true')
+  const stageBox = await stage(page).boundingBox()
+  const galleryBox = await page.locator('.proof .gallery').boundingBox()
+  expect(stageBox.y + stageBox.height).toBeLessThanOrEqual(galleryBox.y)
+  expect(await stage(page).locator('video').evaluate((v) => getComputedStyle(v).borderRadius)).toBe('0px')
+  await thumbs(page).nth(1).click()
+  await expect(stage(page).locator('video')).toHaveCount(0)
+  await expect.poll(() => stage(page).locator('img').evaluate((i) => i.naturalWidth)).toBeGreaterThan(0)
+  await expect(thumbs(page).nth(0)).toHaveAttribute('aria-current', 'false')
+  await stage(page).getByRole('button', { name: 'Close' }).click()
+  await expect(stage(page)).toBeHidden()
+})
+
+test('the player plays and seeks, so /media honours Range in a real browser', async ({ page }, testInfo) => {
+  await open(page, testInfo)
+  await thumbs(page).nth(0).click()
+  const video = stage(page).locator('video')
   await expect.poll(() => video.evaluate((v) => v.readyState)).toBeGreaterThanOrEqual(1)
   // A small file may be buffered whole, so ask for a range directly too.
   const src = await video.evaluate((v) => v.src)
@@ -69,15 +100,63 @@ test('the video plays and seeks, so /media honours Range in a real browser', asy
   expect(Math.abs(now - target)).toBeLessThan(0.3)
 })
 
-test('at phone width the proof does not scroll sideways', async ({ page }, testInfo) => {
+test('clicking the playing thumb keeps it playing', async ({ page }, testInfo) => {
+  await open(page, testInfo)
+  await thumbs(page).nth(0).click()
+  const video = stage(page).locator('video')
+  await video.evaluate((v) => { v.muted = true; return v.play() })
+  await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0.3)
+  await thumbs(page).nth(0).click()
+  expect(await video.evaluate((v) => v.currentTime)).toBeGreaterThanOrEqual(0.3)
+  expect(await video.evaluate((v) => v.paused)).toBe(false)
+})
+
+test('a thumb opens the player from the keyboard', async ({ page }, testInfo) => {
+  await open(page, testInfo)
+  await thumbs(page).nth(0).focus()
+  await page.keyboard.press('Enter')
+  await expect(stage(page)).toBeVisible()
+})
+
+test('a video without a known duration has no pill', async ({ page }, testInfo) => {
+  await page.addInitScript(() => Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get: () => Infinity }))
+  await open(page, testInfo)
+  await expect(thumbs(page)).toHaveCount(2)
+  await expect.poll(() => thumbs(page).nth(0).locator('video').evaluate((v) => v.readyState)).toBeGreaterThanOrEqual(1)
+  await expect(thumbs(page).nth(0).locator('.pill')).toBeHidden()
+  await expect(thumbs(page).nth(0).locator('.pill')).not.toHaveText(/NaN/)
+})
+
+test('at phone width the gallery is one column and does not scroll sideways', async ({ page }, testInfo) => {
+  videoProofs(testInfo.root, ['admin-desktop', 'admin-mobile', 'editor-vip-team-mobile-quarterly-close'])
   await page.setViewportSize({ width: 375, height: 667 })
   await open(page, testInfo)
-  const video = page.locator('.proof video')
-  await expect.poll(() => video.evaluate((v) => v.readyState)).toBeGreaterThanOrEqual(1)
+  await expect(thumbs(page)).toHaveCount(3)
+  const boxes = await Promise.all([0, 1, 2].map((i) => thumbs(page).nth(i).boundingBox()))
+  expect(new Set(boxes.map((b) => Math.round(b.x))).size).toBe(1)
+  for (const box of boxes) {
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(375)
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  const box = await video.boundingBox()
-  expect(box.x).toBeGreaterThanOrEqual(0)
-  expect(box.x + box.width).toBeLessThanOrEqual(375)
+})
+
+test('at desktop width the gallery fits up to four per row', async ({ page }, testInfo) => {
+  videoProofs(testInfo.root, ['p1', 'p2', 'p3', 'p4', 'p5'])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, testInfo)
+  await expect(thumbs(page)).toHaveCount(5)
+  const ys = await Promise.all([0, 1, 2, 3, 4].map(async (i) => Math.round((await thumbs(page).nth(i).boundingBox()).y)))
+  expect(new Set(ys.slice(0, 4)).size).toBe(1)
+  expect(ys[4]).toBeGreaterThan(ys[0])
+})
+
+test('a one-pass proof shows a gallery with one thumb', async ({ page }, testInfo) => {
+  videoProofs(testInfo.root, ['video'])
+  await open(page, testInfo)
+  await expect(thumbs(page)).toHaveCount(1)
+  await expect(thumbs(page).locator('.title')).toHaveText('video')
+  await expect(stage(page)).toBeHidden()
 })
 
 test('a newer run without proofs makes the page warn', async ({ page }, testInfo) => {
