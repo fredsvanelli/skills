@@ -54,6 +54,8 @@ test('the gallery shows one thumb per pass with its title, pill and no player', 
   await expect(thumbs(page).nth(0).locator('.pill')).toHaveText(/^\d+:\d{2}$/)
   await expect(thumbs(page).nth(1).locator('.pill')).toHaveText('GIF')
   await expect(thumbs(page).nth(0)).toHaveAttribute('aria-label', 'Play proof')
+  // The title uses the text colour (--fg), not the page's muted .title rule.
+  await expect(thumbs(page).nth(0).locator('.title')).toHaveCSS('color', 'rgb(235, 232, 225)')
   await expect(stage(page)).toBeHidden()
   await expect(page.locator('.proof .warn')).toHaveCount(0)
 })
