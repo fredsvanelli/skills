@@ -182,6 +182,9 @@ test('loadConfig reads run.prove', () => {
   assert.throws(() => load('{ "version": 1, "run": { "prove": "yes" } }'), /run.prove must be true or false/)
   assert.throws(() => load('{ "version": 1, "stack": "backend", "run": { "prove": true } }'), /run applies only to ui runbooks, and a backend stack has none/)
   assert.equal(load('{ "version": 1, "stack": "backend" }').run.prove, false)
+  for (const run of ['true', '"yes"', '[]']) {
+    assert.throws(() => load(`{ "version": 1, "run": ${run} }`), /run must be an object with "prove"/)
+  }
 })
 
 test('loadConfig checks viewports', () => {

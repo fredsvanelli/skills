@@ -120,6 +120,7 @@ function validateUpstream(upstream, stack) {
 }
 
 function validateRun(run, raw, stack) {
+  if (raw != null && (typeof raw !== 'object' || Array.isArray(raw))) throw new ConfigError('run must be an object with "prove"')
   if (raw != null && !surfacesOf(stack).includes('ui')) throw new ConfigError(`run applies only to ui runbooks, and a ${stack} stack has none`)
   if (typeof run.prove !== 'boolean') throw new ConfigError('run.prove must be true or false')
 }
