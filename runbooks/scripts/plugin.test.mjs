@@ -244,6 +244,18 @@ test('prove pins its proof rules', () => {
   assert.match(proofs, /shows only the main tab/)
 })
 
+test('prove records headless by default', () => {
+  const dispatch = readPlugin('commands/prove.md')
+  assert.match(parseYaml(splitFrontmatter(dispatch).yaml)['argument-hint'], /--mode headless\|headed\|chrome/)
+  assert.match(dispatch, /Without it, the mode is `headless`/)
+  assert.match(dispatch, /no display.*only in `headed`/s)
+  const modes = readPlugin('skills/runbooks/references/run-modes.md')
+  assert.match(modes, /### headless and headed \(script \+ video\)/)
+  assert.match(modes, /headless: <true for headless, false for headed>/)
+  assert.doesNotMatch(readPlugin('skills/runbooks/instructions/prove.md'), /Never run it headless/)
+  assert.match(readPlugin('docs/adr/0015-proofs-record-through-a-generated-script.md'), /2026-11-29/)
+})
+
 test('run offers prove after a full green ui run', () => {
   assert.match(readPlugin('commands/run.md'), /\/runbooks:prove <id>/)
   const help = readPlugin('commands/help.md')
