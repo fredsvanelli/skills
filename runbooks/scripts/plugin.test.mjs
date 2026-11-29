@@ -331,6 +331,8 @@ test('setup asks whether every run records a proof', () => {
   assert.match(setup, /`run\.prove`/)
   assert.match(setup, /no `run` key.*asks/s)
   assert.match(readPlugin('commands/settings.md'), /^\| `run` \|/m)
+  assert.match(readPlugin('commands/settings.md'), /^\| `stack` loses a surface \|.*removes? the `upstream` block and the `run` block/m)
+  assert.match(readPlugin('commands/settings.md'), /^\| `stack` gains `ui` \|.*`run\.prove`/m)
 })
 
 test('every dispatch command names an instructions file that exists', () => {
