@@ -1,6 +1,6 @@
 ---
 name: runbooks-prove
-description: "Use when the user requests runbooks prove explicitly. Run one ui runbook in full and record a proof of each pass (a video in a visible Playwright window, or a GIF in Claude in Chrome) for the PR's reviewers, with the run's report"
+description: "Use when the user requests runbooks prove explicitly. Run one ui runbook in full and record a proof of each pass (a video, headless by default or in a visible window, or a GIF in Claude in Chrome) for the PR's reviewers, with the run's report"
 ---
 
 # runbooks-prove

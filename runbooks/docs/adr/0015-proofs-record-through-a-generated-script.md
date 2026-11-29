@@ -17,3 +17,4 @@ So `prove --mode headed` does not use the MCP server. The agent writes a tempora
 - A script mistake (a wrong selector) means running the script again, which creates the test data again, as in mode `script`.
 - A headed browser needs a display. On SSH, in CI or in a cloud sandbox, `prove --mode headed` stops before the first step and offers `chrome`.
 - When a later Playwright MCP can drop idle time from its video, this decision is worth revisiting: the agent could then adapt to the page while it records.
+- 2026-11-29: `prove` now records headless by default, so a missing display stops only `--mode headed`, and `run --prove` records through the same script.

@@ -14,10 +14,10 @@ Arguments: `$ARGUMENTS`
 
 | Parameter | Use |
 |---|---|
-| `[group ...]` | optional: the groups to change, by the names in the table of step 2 (`design`, `commits`, `roles`, `models`). Without it, the command shows the current settings and asks what to change |
+| `[group ...]` | optional: the groups to change, by the names in the table of step 2 (`design`, `commits`, `roles`, `models`, `run`). Without it, the command shows the current settings and asks what to change |
 | `--model m` | run this command in a sub-agent on that model: `inline` (the main session runs it, the default), `haiku`, `sonnet`, `opus` or `fable` on Claude; `inherit` or an available model ID on Codex |
 
-Examples: `/runbooks:settings`, `/runbooks:settings design`, `/runbooks:settings stack tests`.
+Examples: `/runbooks:settings`, `/runbooks:settings design`, `/runbooks:settings stack tests`, `/runbooks:settings run`.
 
 Changes one part of a project that `/runbooks:setup` already prepared, without going through every setup question again. It changes the config and the files that depend on the changed keys, shows the diff of every file before writing, and writes only after the user approves.
 
@@ -70,6 +70,7 @@ Otherwise print the current value of every group in a table, in the config `lang
 | `upstream` | every `upstream.*` key: `mode`, `baseUrl`, `start`, `urlEnv`, `port`, `fixtures`, `schema`, `redactHeaders`, `redactBodyKeys`, `tokenEnv`, `serverFile`, and the obsolete `root`, which this group removes. Only with `ui` |
 | `roles` | `roles.enabled`. Turns role tracking on with the flow of `setup.md`; it does not turn it off. When tracking is already on, choosing the group shows the current value and changes nothing |
 | `stale` | `staleDays` |
+| `run` | `run.prove`: whether every run records a proof. Only with `ui`. Asks the question of `setup.md` step 2, "Record a proof in every run?" |
 | `models` | `models`: the model per command and parameter. `--model` overrides it for one invocation |
 | `mcp` | `mcp.headless`, `mcp.headed`, `mcp.secretsFile`, `paths.evidence`, and the two Playwright servers in MCP config. Only with `ui` |
 
@@ -89,9 +90,9 @@ Some changes reach past their own key. Work out each one from the table below, a
 
 | Change | Also |
 |---|---|
-| `stack` gains `ui` | ask the design, `app.baseUrl`, `app.start`, `accounts` and the Playwright MCP servers, as setup does; `tests.ui` stays optional |
+| `stack` gains `ui` | ask the design, `app.baseUrl`, `app.start`, `accounts`, `run.prove` ("Record a proof in every run?") and the Playwright MCP servers, as setup does; `tests.ui` stays optional |
 | `stack` gains `api` | ask `tests.api`, which is required; fill the API scripts checklist of the agents block (`setup.md` step 3); say that endpoint coverage drops on the next `/runbooks:coverage`, because endpoints then count only through `api` runbooks (`references/coverage.md`, By surface) |
-| `stack` loses a surface | remove `tests.<surface>`. Losing `ui` sets `design` to `null`, removes the `upstream` block in the same write (the loader rejects `upstream` in a stack without `ui`) and offers to remove the two Playwright servers from MCP config; losing `api` removes the API scripts checklist from the agents block. List the runbooks of that surface: they become invalid, and the user decides whether to deprecate them (`/runbooks:update`) or keep the stack |
+| `stack` loses a surface | remove `tests.<surface>`. Losing `ui` sets `design` to `null`, removes the `upstream` block and the `run` block in the same write (the loader rejects `upstream` and `run` in a stack without `ui`) and offers to remove the two Playwright servers from MCP config; losing `api` removes the API scripts checklist from the agents block. List the runbooks of that surface: they become invalid, and the user decides whether to deprecate them (`/runbooks:update`) or keep the stack |
 | `tests.<surface>.framework` | install it when missing, after a yes, as setup does; `dir` and `command` follow the new framework. List the runbooks whose `scripts` belong to the old one: their scripts no longer run with the new command, and `/runbooks:to-test` rewrites them |
 | `tests.<surface>.command` or `root` | run the test check of `setup.md` step 3 before writing the config |
 | `tests.ui.root` moves to a UI tests repository, to another path, or back into this one | ask "Where the UI tests live" and its follow-up items of `setup.md` step 2: the path, the folder check and the test library detection in that folder, then the framework, `dir` and `command` questions with what it found. List the runbooks whose `scripts` start with the old `<root>/<dir>` (`list --json`). When the user moved those files to the new place, offer to rewrite the paths in the same write; otherwise the paths stay, the runbooks fail in mode `test`, and `/runbooks:to-test` writes the scripts again. When `upstream.serverFile` is set, copy the server to the new place as the next row says. Files written in the UI tests repository go on a write list of their own, committed there (`commits.md`, UI tests repository) |

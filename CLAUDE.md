@@ -22,6 +22,7 @@ Rules for every step:
 
 - Use `superpowers:verification-before-completion` before saying a step is done: run its check and read the output.
 - Planning alone does not authorize implementation. Follow the execution scope the user asks for.
+- `docs/` is gitignored at the root, but the specs and plans under `docs/superpowers/` are tracked: commit them with `git add -f <file>`.
 - A skill named here can be swapped for a plugin, skill or prompt that does the same job (update its name here when one is), but its step still runs. A tool being missing or uninvokable is a reason to use its replacement, not to skip the step.
 
 | Thought | Reality |

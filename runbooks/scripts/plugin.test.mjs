@@ -244,11 +244,60 @@ test('prove pins its proof rules', () => {
   assert.match(proofs, /shows only the main tab/)
 })
 
+test('prove records headless by default', () => {
+  const dispatch = readPlugin('commands/prove.md')
+  assert.match(parseYaml(splitFrontmatter(dispatch).yaml)['argument-hint'], /--mode headless\|headed\|chrome/)
+  assert.match(dispatch, /Without it, the mode is `headless`/)
+  assert.match(dispatch, /no display.*only in `headed`/s)
+  assert.match(dispatch, /launch error in `headless` is shown as is.*no `chrome` question/s)
+  const modes = readPlugin('skills/runbooks/references/run-modes.md')
+  assert.match(modes, /### headless and headed \(script \+ video\)/)
+  assert.match(modes, /headless: <true for headless, false for headed>/)
+  assert.doesNotMatch(readPlugin('skills/runbooks/instructions/prove.md'), /Never run it headless/)
+  assert.match(readPlugin('docs/adr/0015-proofs-record-through-a-generated-script.md'), /2026-11-29/)
+})
+
 test('run offers prove after a full green ui run', () => {
-  assert.match(readPlugin('commands/run.md'), /\/runbooks:prove <id>/)
+  const run = readPlugin('commands/run.md')
+  assert.match(run, /\/runbooks:prove <id>/)
+  assert.match(run, /not offered for a runbook this run recorded/)
   const help = readPlugin('commands/help.md')
   assert.match(help, /prove/)
   assert.match(help, /not the Playwright MCP/)
+})
+
+test('run lists the proofs before the commit question', () => {
+  const run = readPlugin('commands/run.md')
+  const paths = run.indexOf("the proofs' paths, one per pass")
+  assert.ok(paths !== -1 && paths < run.indexOf('\n8. Commit'), 'the proofs list is in step 7, before the commit')
+  assert.match(readPlugin('commands/prove.md'), /Step 7 of `run\.md` already lists the proofs' paths/)
+})
+
+test('the project README template carries the prove wording', () => {
+  const readme = readPlugin('templates/readme.md')
+  assert.match(readme, /--prove/)
+  assert.doesNotMatch(readme, /visible Playwright window \(`headed`\)/)
+})
+
+test('run records proofs with --prove', () => {
+  const run = readPlugin('commands/run.md')
+  const hint = parseYaml(splitFrontmatter(run).yaml)['argument-hint']
+  assert.match(hint, /\[--prove\|--no-prove\]/)
+  assert.match(run, /^\| `--prove` \|/m)
+  assert.match(run, /^\| `--no-prove` \|/m)
+  assert.match(run, /`--prove` and `--no-prove` together/)
+  assert.match(run, /`run\.prove`/)
+  assert.match(run, /only in `script` or `chrome`/)
+  assert.match(run, /`--prove` with `--import`/)
+  assert.match(run, /`--prove --record --mode script`/)
+  assert.match(run, /instructions\/prove\.md/)
+  assert.match(run, /records no proof and says so/)
+  assert.match(readPlugin('skills/runbooks/references/run-modes.md'), /records a proof/)
+  const procedure = readPlugin('skills/runbooks/instructions/prove.md')
+  assert.match(procedure, /several runbooks/)
+  assert.match(procedure, /brief from `\/runbooks:run` may carry `--record`/)
+  assert.match(procedure, /launch.*names every runbook not run/s)
+  assert.match(run, /partial run with `--prove` does not stop/)
 })
 
 test('run escalates through its instructions file', () => {
@@ -287,6 +336,16 @@ test('setup writes the model table and settings has a models group', () => {
   assert.match(runtime, /availability cannot be established/)
   assert.match(setup, /models --runtime "\$\{RUNBOOKS_RUNTIME\}" --diff --json/)
   assert.match(settings, /^\| `models` \|/m)
+})
+
+test('setup asks whether every run records a proof', () => {
+  const setup = readPlugin('commands/setup.md')
+  assert.match(setup, /Record a proof in every run\?/)
+  assert.match(setup, /`run\.prove`/)
+  assert.match(setup, /no `run` key.*asks/s)
+  assert.match(readPlugin('commands/settings.md'), /^\| `run` \|/m)
+  assert.match(readPlugin('commands/settings.md'), /^\| `stack` loses a surface \|.*removes? the `upstream` block and the `run` block/m)
+  assert.match(readPlugin('commands/settings.md'), /^\| `stack` gains `ui` \|.*`run\.prove`/m)
 })
 
 test('every dispatch command names an instructions file that exists', () => {
