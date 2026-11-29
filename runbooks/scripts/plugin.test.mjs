@@ -249,6 +249,7 @@ test('prove records headless by default', () => {
   assert.match(parseYaml(splitFrontmatter(dispatch).yaml)['argument-hint'], /--mode headless\|headed\|chrome/)
   assert.match(dispatch, /Without it, the mode is `headless`/)
   assert.match(dispatch, /no display.*only in `headed`/s)
+  assert.match(dispatch, /launch error in `headless` is shown as is.*no `chrome` question/s)
   const modes = readPlugin('skills/runbooks/references/run-modes.md')
   assert.match(modes, /### headless and headed \(script \+ video\)/)
   assert.match(modes, /headless: <true for headless, false for headed>/)
