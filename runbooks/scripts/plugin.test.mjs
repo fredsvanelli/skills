@@ -266,10 +266,11 @@ test('run offers prove after a full green ui run', () => {
   assert.match(help, /not the Playwright MCP/)
 })
 
-test('the project README template carries the prove wording', () => {
-  const readme = readPlugin('templates/readme.md')
-  assert.match(readme, /--prove/)
-  assert.doesNotMatch(readme, /visible Playwright window \(`headed`\)/)
+test('run lists the proofs before the commit question', () => {
+  const run = readPlugin('commands/run.md')
+  const paths = run.indexOf("the proofs' paths, one per pass")
+  assert.ok(paths !== -1 && paths < run.indexOf('\n8. Commit'), 'the proofs list is in step 7, before the commit')
+  assert.match(readPlugin('commands/prove.md'), /Step 7 of `run\.md` already lists the proofs' paths/)
 })
 
 test('the project README template carries the prove wording', () => {

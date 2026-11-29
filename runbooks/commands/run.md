@@ -52,7 +52,7 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
 
    Split the selection by `surface` (in the `list --json` output). Mode for the `ui` runbooks: `--mode` when given; otherwise ask the user to choose among the available modes, as "Choosing the mode" in `${RUNBOOKS_PLUGIN_ROOT}/skills/runbooks/references/run-modes.md` describes. Read only that section. Mode `test` is available for a `ui` runbook whose script has one test per step; the question says why it is not offered for the others. `--record` needs a browser mode (`guided`, `headless`, `headed` or `chrome`). With `--record` and mode `test`, `script` or `prompt`, say so and ask for a browser mode (on a full run with `--prove --record --mode script`, item 1 below stops instead). When the selection has no `ui` runbook, ask nothing. With `--waive`, ask the reason for it now.
 
-   With proofs on, a partial run comes first: `--steps`, `--role` or `--case`, with or without `--merge`. It runs as today and records no proof. A partial run with `--prove` does not stop, even with `--mode headless`: skip the three checks below, and ask the mode question as without proofs, with `headless` recommended and no "records a proof" or "no proof" labels. This holds for `--prove` and for `run.prove: true` alike.
+   With proofs on, a partial run comes first: `--steps`, `--role` or `--case`, with or without `--merge`. A partial run with `--prove` does not stop, even with `--mode headless`: skip the three checks below, and ask the mode question as without proofs, with `headless` recommended and no "records a proof" or "no proof" labels. This holds for `--prove` and for `run.prove: true` alike.
 
    With proofs on and a `ui` runbook in the selection that runs in full, check in this order, item 1 before the mode question:
    1. Explicit `--prove` only. With `--mode` other than `script` or `chrome`, stop before any run, and say that a proof records only in `script` or `chrome` (on Codex, only in `script`). With `--prove --record --mode script`, stop, and say that `--record` needs a browser mode and `script` is not one, so `--prove --record` works only in `chrome`. With `--mode script` or `--mode chrome`, stop when that mode is not available, with the reason, as step 3 of `${RUNBOOKS_PLUGIN_ROOT}/commands/prove.md` does (`script`: `playwright` or `@playwright/test` in the project's manifest and Node 20.12 or newer; `chrome`: the `mcp__claude-in-chrome__*` tools, or a tool that enables them, in this session). Without `--mode`, when no mode that records is available (with `--record`, only `chrome` records), stop and say why.
@@ -85,6 +85,7 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
    - in mode `prompt`, the prompt files the summaries list (print their contents, or their paths) and the runbooks, roles and cases still waiting for an import;
    - the runbooks left out in step 3, with the reason;
    - with proofs on, one line when the run recorded no proof of a runbook it ran, with the reason from step 3;
+   - for each runbook this run recorded, from its `summary:` (`/runbooks:prove` relies on this list and adds none of its own): the proofs' paths, one per pass, and each pass with no proof, with the reason; each proof that shows a login on screen, with its step, so the person who shares it knows; the older proofs `prune-proofs` deleted or skipped;
    - for `api` runbooks: the scripts written or edited through `to-test`, the script mistakes fixed during the run, and the tests outside the runbook that failed.
 8. Commit the runbook frontmatter changes (`status`, `last_run`, and `scripts` when `to-test` ran) by the `runbooks` policy, together with the script files `to-test` wrote or edited during this run. Reports are not committed: Git ignores them, so they stay local. Stage by path the runbook and script files the sub-agents listed in `files:`. Ask an `ask` question only after the table from step 7 is on screen; the question names the files and the message and does not repeat the table.
 9. Close. Give the commit outcome: the short sha, or the paths left uncommitted. Then offer to investigate the causes of the failures (with `superpowers:systematic-debugging` when available), and to fix the `major` design differences; the fix is separate work.
@@ -102,12 +103,8 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
    /runbooks:prove <id>
    ```
 
-   `/runbooks:prove <id>` is not offered for a runbook this run recorded. For each of those, list from its `summary:` (`/runbooks:prove` relies on this list and adds none of its own):
-
-   - the proofs' paths, one per pass, and each pass with no proof, with the reason;
-   - each proof that shows a login on screen, with its step, so the person who shares it knows;
-   - the older proofs `prune-proofs` deleted or skipped.
+   `/runbooks:prove <id>` is not offered for a runbook this run recorded: step 7 listed its proofs.
 
    End with a line that offers `/runbooks:ui` to see the results by capability, and, when this run recorded a proof, to watch the proofs on each runbook's page.
 
-Done when every selected runbook has a report, every step in it has a state, the report of each runbook this run recorded lists its proofs in `proofs`, and the user has seen the results table before any commit question.
+Done when every selected runbook has a report, every step in it has a state, the report of each runbook this run recorded lists its proofs in `proofs`, and the user has seen the results table and the proofs' paths before any commit question.
