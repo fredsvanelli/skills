@@ -10,8 +10,14 @@ const PROJECT = fileURLToPath(new URL('../scripts/__fixtures__/project', import.
 const RUNBOOK = 'billing.issue-invoice'
 const EVIDENCE = '.runbooks/evidence/2026-10-02-0900-billing.issue-invoice'
 
-function report(root, stamp, lines) {
-  fs.writeFileSync(path.join(root, 'docs/runbooks/_runs', `${stamp}-${RUNBOOK}.md`), ['---', `run: ${stamp}-${RUNBOOK}`, 'result: passed', ...lines, '---', '# Run', ''].join('\n'))
+function report(root, stamp, lines, id = RUNBOOK) {
+  fs.writeFileSync(path.join(root, 'docs/runbooks/_runs', `${stamp}-${id}.md`), ['---', `run: ${stamp}-${id}`, 'result: passed', ...lines, '---', '# Run', ''].join('\n'))
+}
+
+// Merges keys into the copied project's config.
+function configure(root, keys) {
+  const file = path.join(root, 'docs/runbooks/runbooks.config.json')
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), ...keys }))
 }
 
 // Serves a copy of the fixture project (plus its sibling api) whose newest run carries a webm and a gif proof.
@@ -206,4 +212,27 @@ test('a newer run without proofs makes the page warn', async ({ page }, testInfo
   report(testInfo.root, '2026-10-03-0900', [])
   await page.reload()
   await expect(page.locator('.proof .warn')).toHaveText(/A newer run exists/)
+})
+
+test('with run.prove on, a run --prove of two runbooks shows each proof on its own page', async ({ page }, testInfo) => {
+  const root = testInfo.root
+  configure(root, { run: { prove: true } })
+  const other = 'billing.cancel-invoice'
+  const evidence = `.runbooks/evidence/2026-10-02-0901-${other}`
+  fs.mkdirSync(path.join(root, evidence), { recursive: true })
+  fs.copyFileSync(path.join(FIXTURES, 'proof.webm'), path.join(root, evidence, 'video.webm'))
+  report(root, '2026-10-02-0901', ['mode: script', 'proofs:', `  - ${evidence}/video.webm`], other)
+  videoProofs(root, ['video'])
+  await open(page, testInfo)
+  await expect(thumbs(page)).toHaveCount(1)
+  await page.goto(`${testInfo.base}/#/runbook/${other}`)
+  await expect(page.getByRole('heading', { name: 'Latest proof' })).toBeVisible()
+  await expect(thumbs(page)).toHaveCount(1)
+  await expect(thumbs(page).locator('.title')).toHaveText('video')
+})
+
+test('a run block in a backend stack shows the config error', async ({ page }, testInfo) => {
+  configure(testInfo.root, { stack: 'backend', tests: { api: { framework: 'vitest', dir: 'tests', command: 'vitest {files}' } }, run: { prove: true } })
+  await page.goto(testInfo.base)
+  await expect(page.locator('.error p').first()).toContainText('run applies only to ui runbooks, and a backend stack has none')
 })
