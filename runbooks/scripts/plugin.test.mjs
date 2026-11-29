@@ -325,6 +325,14 @@ test('setup writes the model table and settings has a models group', () => {
   assert.match(settings, /^\| `models` \|/m)
 })
 
+test('setup asks whether every run records a proof', () => {
+  const setup = readPlugin('commands/setup.md')
+  assert.match(setup, /Record a proof in every run\?/)
+  assert.match(setup, /`run\.prove`/)
+  assert.match(setup, /no `run` key.*asks/s)
+  assert.match(readPlugin('commands/settings.md'), /^\| `run` \|/m)
+})
+
 test('every dispatch command names an instructions file that exists', () => {
   const missing = []
   for (const rel of findFiles(PLUGIN_ROOT, 'commands/**/*.md')) {

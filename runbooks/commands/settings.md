@@ -14,7 +14,7 @@ Arguments: `$ARGUMENTS`
 
 | Parameter | Use |
 |---|---|
-| `[group ...]` | optional: the groups to change, by the names in the table of step 2 (`design`, `commits`, `roles`, `models`). Without it, the command shows the current settings and asks what to change |
+| `[group ...]` | optional: the groups to change, by the names in the table of step 2 (`design`, `commits`, `roles`, `models`, `run`). Without it, the command shows the current settings and asks what to change |
 | `--model m` | run this command in a sub-agent on that model: `inline` (the main session runs it, the default), `haiku`, `sonnet`, `opus` or `fable` on Claude; `inherit` or an available model ID on Codex |
 
 Examples: `/runbooks:settings`, `/runbooks:settings design`, `/runbooks:settings stack tests`.
@@ -70,6 +70,7 @@ Otherwise print the current value of every group in a table, in the config `lang
 | `upstream` | every `upstream.*` key: `mode`, `baseUrl`, `start`, `urlEnv`, `port`, `fixtures`, `schema`, `redactHeaders`, `redactBodyKeys`, `tokenEnv`, `serverFile`, and the obsolete `root`, which this group removes. Only with `ui` |
 | `roles` | `roles.enabled`. Turns role tracking on with the flow of `setup.md`; it does not turn it off. When tracking is already on, choosing the group shows the current value and changes nothing |
 | `stale` | `staleDays` |
+| `run` | `run.prove`: whether every run records a proof. Only with `ui`. Asks the question of `setup.md` step 2, "Record a proof in every run?" |
 | `models` | `models`: the model per command and parameter. `--model` overrides it for one invocation |
 | `mcp` | `mcp.headless`, `mcp.headed`, `mcp.secretsFile`, `paths.evidence`, and the two Playwright servers in MCP config. Only with `ui` |
 
