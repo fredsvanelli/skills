@@ -37,17 +37,20 @@ Two smaller changes come with it: `prove` records headless by default, so it wor
 
 ### `prove`
 
-- Modes: `headless` (default, no question), `headed`, `chrome`. `headless` and `headed` are available under the same rule (Playwright in the manifest, Node 20.12+). `chrome` as today.
+- Modes: `headless` (default, no question), `headed`, `chrome`. In `prove`, `headless` and `headed` both mean the generated script, unlike `run`, where they mean Playwright MCP; `help` says so (interview Q1, chosen over naming it `script`). `headless` and `headed` are available under the same rule (Playwright in the manifest, Node 20.12+). `chrome` as today.
 - The "no display" fallback (step 5 of `commands/prove.md`) applies only to `headed`. `headless` needs no display.
 - `run-modes.md`, "Proofs": the `headed` section becomes "headless and headed (script + video)": `chromium.launch({ headless: <true for headless, false for headed>, slowMo: 250 })`. Every other rule stays. The report's `mode` is `script` for both.
 - `instructions/prove.md`: "Never run it headless" becomes "never switch between headless and headed on your own".
 
 ### `run --prove`
 
-- Accepted modes: `script` and `chrome`. With `--prove` and `--mode` set to another mode, stop before any run and say that a proof records only in `script` or `chrome` (ADR 0015 for the MCP modes).
+- Accepted modes: `script` and `chrome`. A `run --prove` proof is always headless; to watch the window while it records, use `prove --mode headed` (interview Q2).
+- Several runbooks: `--prove` records every `ui` runbook the selection runs in full, by ids, `--capability` or `--affected`, one after another. `/runbooks:prove` keeps its one id (interview Q3). With `--prove` and `--mode` set to another mode, stop before any run and say that a proof records only in `script` or `chrome` (ADR 0015 for the MCP modes).
 - Without `--mode`, the mode question offers only `script` and `chrome`, `script` recommended, and names the others as unavailable with the reason "`--prove` records only in script or chrome".
 - `--record` needs a browser mode, and `script` is not one, so `--prove --record` works only in `chrome`. With `--prove --record --mode script`, stop and say so.
 - Partial run (`--steps`, `--role` or `--case`, with or without `--merge`): run as today, record no proof, and say so once in the results.
+- A selection with no `ui` runbook run in full (only `api`, or every one partial): run as today, and say once in the results that no proof was recorded and why. Never refuse for this (interview Q8).
+- `--prove` with `--import` is an argument error: an import brings back a `prompt` run, which never records. With only `run.prove: true`, an import records nothing and warns nothing (interview Q7).
 - `api` runbooks of the selection run in their own group as today, with no proof.
 - With proofs on, a `ui` runbook in a `script` or `chrome` group follows `instructions/prove.md`, with the group's run ids. A `.webm` in `script` is recorded headless.
 - Each runbook runs `prune-proofs <id> --keep <run id>` after its own report, as `prove` does.
@@ -57,18 +60,23 @@ Two smaller changes come with it: `prove` records headless by default, so it wor
 ### `run.prove` in the config and `--no-prove`
 
 - `run.prove: true` means proofs are on unless `--no-prove` is typed. `--prove` and `--no-prove` together is an argument error.
-- When proofs are on only because of the config, nothing blocks: in a mode other than `script` or `chrome` the run records no proof and says so once in the results; the mode question still offers every mode, and says which ones record a proof.
+- When proofs are on only because of the config, nothing blocks: in a mode other than `script` or `chrome` the run records no proof and says so once in the results. Without `--mode`, the mode question lists `script` and `chrome` first, marks `script` "(Recommended)" instead of `headless`, and labels them "records a proof"; the other modes stay, labeled "no proof" (interview Q4).
 - `loadConfig` validates `run.prove` as a boolean and rejects it in a `backend` stack, as it does `design` and `upstream`.
 
 ### `setup`
 
 - One question in step 2, only in a stack with `ui`: "Record a proof in every run?", with "No (Recommended)" and "Yes". The question text says that a proof records only in modes `script` and `chrome`, and that `--no-prove` turns it off for one run. On a re-run, recommend the current value.
 - Step 3 writes `run: { prove: <answer> }`. Step 4 shows it.
+- A re-run on a config with no `run` key asks the question once; it does not add the key silently as it does missing model rows (interview Q9).
+
+### `settings`
+
+- A new group `run` asks the same question as `setup` and writes `run.prove` (interview Q6).
 
 ### Docs and release
 
-- `commands/run.md` (parameters, argument hint, examples), `commands/prove.md`, `instructions/prove.md`, `instructions/run.md` where it names the modes, `references/run-modes.md`, `references/config.md`, `commands/setup.md`, `commands/help.md`, `README.md`, `CONTEXT.md` (Proof), `codex-skills` copies, CHANGELOG, version 1.21.0.
-- An ADR next to 0015: `prove` records headless by default, and `run --prove` reuses `prove.md`.
+- `commands/run.md` (parameters, argument hint, examples), `commands/prove.md`, `instructions/prove.md`, `instructions/run.md` where it names the modes, `references/run-modes.md`, `references/config.md`, `commands/setup.md`, `commands/settings.md`, `commands/help.md`, `README.md`, `CONTEXT.md` (Proof), `codex-skills` copies, CHANGELOG, version 1.21.0.
+- No new ADR: both changes are easy to reverse (interview Q5). ADR 0015's Consequences get a dated line: `prove` now records headless by default, so a missing display stops only `--mode headed`, and `run --prove` records through the same script.
 
 ## Left to the builder
 
