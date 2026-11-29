@@ -280,7 +280,11 @@ test('run records proofs with --prove', () => {
   assert.match(run, /instructions\/prove\.md/)
   assert.match(run, /records no proof and says so/)
   assert.match(readPlugin('skills/runbooks/references/run-modes.md'), /records a proof/)
-  assert.match(readPlugin('skills/runbooks/instructions/prove.md'), /several runbooks/)
+  const procedure = readPlugin('skills/runbooks/instructions/prove.md')
+  assert.match(procedure, /several runbooks/)
+  assert.match(procedure, /brief from `\/runbooks:run` may carry `--record`/)
+  assert.match(procedure, /launch.*names every runbook not run/s)
+  assert.match(run, /partial run with `--prove` does not stop/)
 })
 
 test('run escalates through its instructions file', () => {
