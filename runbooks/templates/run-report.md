@@ -11,7 +11,7 @@ upstream: <live | mocked>
 roles: [<the roles that ran, in run order; [] when role tracking is off>]
 cases: [<the cases that ran, in run order; [] when the runbook has no context>]
 viewports: [<name widthxheight, in run order; [] when the runbook has none>]
-proofs: [<project-relative paths of the proofs, in pass order; [] when none. Only /runbooks:prove writes it>]
+proofs: [<project-relative paths of the proofs, in pass order; [] when none. Only `instructions/prove.md` writes it (`/runbooks:prove`, `run --prove`)>]
 result: <passed | failed | blocked>
 ---
 

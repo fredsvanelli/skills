@@ -266,6 +266,18 @@ test('run offers prove after a full green ui run', () => {
   assert.match(help, /not the Playwright MCP/)
 })
 
+test('the project README template carries the prove wording', () => {
+  const readme = readPlugin('templates/readme.md')
+  assert.match(readme, /--prove/)
+  assert.doesNotMatch(readme, /visible Playwright window \(`headed`\)/)
+})
+
+test('the project README template carries the prove wording', () => {
+  const readme = readPlugin('templates/readme.md')
+  assert.match(readme, /--prove/)
+  assert.doesNotMatch(readme, /visible Playwright window \(`headed`\)/)
+})
+
 test('run records proofs with --prove', () => {
   const run = readPlugin('commands/run.md')
   const hint = parseYaml(splitFrontmatter(run).yaml)['argument-hint']

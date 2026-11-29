@@ -17,7 +17,7 @@ Arguments: `$ARGUMENTS`
 | `[group ...]` | optional: the groups to change, by the names in the table of step 2 (`design`, `commits`, `roles`, `models`, `run`). Without it, the command shows the current settings and asks what to change |
 | `--model m` | run this command in a sub-agent on that model: `inline` (the main session runs it, the default), `haiku`, `sonnet`, `opus` or `fable` on Claude; `inherit` or an available model ID on Codex |
 
-Examples: `/runbooks:settings`, `/runbooks:settings design`, `/runbooks:settings stack tests`.
+Examples: `/runbooks:settings`, `/runbooks:settings design`, `/runbooks:settings stack tests`, `/runbooks:settings run`.
 
 Changes one part of a project that `/runbooks:setup` already prepared, without going through every setup question again. It changes the config and the files that depend on the changed keys, shows the diff of every file before writing, and writes only after the user approves.
 

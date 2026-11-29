@@ -55,7 +55,7 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
    With proofs on, a partial run comes first: `--steps`, `--role` or `--case`, with or without `--merge`. It runs as today and records no proof. A partial run with `--prove` does not stop, even with `--mode headless`: skip the three checks below, and ask the mode question as without proofs, with `headless` recommended and no "records a proof" or "no proof" labels. This holds for `--prove` and for `run.prove: true` alike.
 
    With proofs on and a `ui` runbook in the selection that runs in full, check in this order, item 1 before the mode question:
-   1. Explicit `--prove` only. With `--mode` other than `script` or `chrome`, stop before any run, and say that a proof records only in `script` or `chrome` (on Codex, only in `script`). With `--prove --record --mode script`, stop, and say that `--record` needs a browser mode and `script` is not one, so `--prove --record` works only in `chrome`. Without `--mode`, when no mode that records is available (with `--record`, only `chrome` records), stop and say why.
+   1. Explicit `--prove` only. With `--mode` other than `script` or `chrome`, stop before any run, and say that a proof records only in `script` or `chrome` (on Codex, only in `script`). With `--prove --record --mode script`, stop, and say that `--record` needs a browser mode and `script` is not one, so `--prove --record` works only in `chrome`. With `--mode script` or `--mode chrome`, stop when that mode is not available, with the reason, as step 3 of `${RUNBOOKS_PLUGIN_ROOT}/commands/prove.md` does (`script`: `playwright` or `@playwright/test` in the project's manifest and Node 20.12 or newer; `chrome`: the `mcp__claude-in-chrome__*` tools, or a tool that enables them, in this session). Without `--mode`, when no mode that records is available (with `--record`, only `chrome` records), stop and say why.
    2. The mode question, without `--mode`, follows "Choosing the mode" with proofs on: with `--prove`, only `script` and `chrome` (only `chrome` with `--record`); with only `run.prove: true`, `script` and `chrome` first and the other modes after them.
    3. The `ui` group records a proof when the mode is `script` or `chrome` (`--merge` alone is a full run). Before it runs, check that Git ignores the proofs' folder, as step 3 of `${RUNBOOKS_PLUGIN_ROOT}/commands/prove.md` does: `git check-ignore -q <paths.evidence>/`. On any exit other than 0, with `--prove`, stop and name the line to add to `.gitignore` (`<paths.evidence>/`); with only `run.prove: true`, the group runs without proofs. `run` never edits `.gitignore`.
 
@@ -102,7 +102,7 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
    /runbooks:prove <id>
    ```
 
-   `/runbooks:prove <id>` is not offered for a runbook this run recorded. For each of those, list from its `summary:`, as step 6 of `${RUNBOOKS_PLUGIN_ROOT}/commands/prove.md` does:
+   `/runbooks:prove <id>` is not offered for a runbook this run recorded. For each of those, list from its `summary:` (`/runbooks:prove` relies on this list and adds none of its own):
 
    - the proofs' paths, one per pass, and each pass with no proof, with the reason;
    - each proof that shows a login on screen, with its step, so the person who shares it knows;
