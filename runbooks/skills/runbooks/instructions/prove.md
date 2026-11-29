@@ -2,7 +2,9 @@
 
 When you run this file in the main session (model `inline`), the arguments and answers of the dispatch file stand in for the brief, and you start and stop the upstream server yourself.
 
-You prove the one runbook your brief names, in the mode it gives (`headless`, `headed` or `chrome`), under the run id it gives (`<YYYY-MM-DD-HHMM>-<runbook id>`). The main session loaded the runbook, chose the mode and checked that Git ignores `paths.evidence`. The parameters are in `${RUNBOOKS_PLUGIN_ROOT}/commands/prove.md`.
+You prove the runbooks your brief names, in the mode it gives (`headless`, `headed` or `chrome`), each under the run id it gives (`<YYYY-MM-DD-HHMM>-<runbook id>`). The main session loaded the runbooks, chose the mode and checked that Git ignores `paths.evidence`. The parameters are in `${RUNBOOKS_PLUGIN_ROOT}/commands/prove.md`.
+
+A brief from `/runbooks:prove` names one runbook. A brief from `/runbooks:run --prove` (or `run.prove: true` in the config) may name several runbooks, and gives the mode as `run` names it: `script` means `headless` here, and `chrome` means `chrome`. Prove them one after another, in the brief's order, each under its own run id, with its own report and its own `prune-proofs` (section 4), and send one report for all of them (section 5).
 
 A prove is a full run that also records a proof of each pass. Follow `${RUNBOOKS_PLUGIN_ROOT}/skills/runbooks/instructions/run.md` as a full run, with no `--steps`, `--role`, `--case`, `--merge`, `--record`, `--waive` or `--import`: in mode `script` for `headless` and `headed`, and in mode `chrome` for `chrome`. Its preconditions, upstream server, roles, cases, viewports, design comparison, dependency tree, report and `last-run` apply as it says. This file adds only what a proof changes, in run order. An `api` runbook has no screen to record: when the brief names one, report `status: blocked` and point to `/runbooks:run <id>`.
 
@@ -58,4 +60,4 @@ Report as `run.md` step 7 says, and add to `summary:`:
 - each proof that shows a login on screen, with its step (section 3);
 - the `deleted` and `skipped` lines of `prune-proofs`, or its error.
 
-Done when the runbook has a report in which every step has a state and `proofs` lists every proof saved, the older proofs are pruned when one was saved, and the report is sent.
+Done when each runbook of the brief has a report in which every step has a state and `proofs` lists every proof saved, the older proofs are pruned when one was saved, and the report is sent.

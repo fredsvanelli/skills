@@ -29,6 +29,13 @@ A mode is available when:
 
 Offer only the available modes, in the table's order, each with a one-line description from the first table. Mark `headless` "(Recommended)" and list it first when it is available; otherwise recommend `guided`. Fit the options to the actual question tool. On Claude, four options fit; on hosts with fewer options or no multi-select, split the question or accept a text answer. Describe remaining available modes in the question text. Name the unavailable modes in the question text with the reason, for example "headed: the active host's MCP configuration has no `runbooks-playwright-headed` server".
 
+With proofs on (`run --prove`, or `run.prove: true` in the config: step 3 of `commands/run.md`), `script` and `chrome` are the modes that record a proof. `script` is available when the project has Playwright ("script" below). Codex has no `chrome`. `--record` needs a browser mode, so with `--record` leave `script` out: only `chrome` records, and it takes `script`'s place in the lists below.
+
+- With `--prove` typed: offer only `script` and `chrome`, `script` first and marked "(Recommended)". Name the other modes in the question text as unavailable, with the reason "`--prove` records only in script or chrome".
+- With proofs on only through `run.prove`: list `script` and `chrome` first, each labeled "records a proof", and mark `script` "(Recommended)" instead of `headless`. The other available modes follow in the table's order, each labeled "no proof".
+
+When neither `script` nor `chrome` is available, the "(Recommended)" rule above applies as without proofs.
+
 ## Viewports
 
 A `ui` runbook with `viewports` runs its steps once per viewport, in the frontmatter order, with the size from the config `viewports` (`format.md`, Dependency tree). Set the size before the first step of each pass and confirm it, then run the pass. Each mode sets it its own way:

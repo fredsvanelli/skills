@@ -258,10 +258,29 @@ test('prove records headless by default', () => {
 })
 
 test('run offers prove after a full green ui run', () => {
-  assert.match(readPlugin('commands/run.md'), /\/runbooks:prove <id>/)
+  const run = readPlugin('commands/run.md')
+  assert.match(run, /\/runbooks:prove <id>/)
+  assert.match(run, /not offered for a runbook this run recorded/)
   const help = readPlugin('commands/help.md')
   assert.match(help, /prove/)
   assert.match(help, /not the Playwright MCP/)
+})
+
+test('run records proofs with --prove', () => {
+  const run = readPlugin('commands/run.md')
+  const hint = parseYaml(splitFrontmatter(run).yaml)['argument-hint']
+  assert.match(hint, /\[--prove\|--no-prove\]/)
+  assert.match(run, /^\| `--prove` \|/m)
+  assert.match(run, /^\| `--no-prove` \|/m)
+  assert.match(run, /`--prove` and `--no-prove` together/)
+  assert.match(run, /`run\.prove`/)
+  assert.match(run, /only in `script` or `chrome`/)
+  assert.match(run, /`--prove` with `--import`/)
+  assert.match(run, /`--prove --record --mode script`/)
+  assert.match(run, /instructions\/prove\.md/)
+  assert.match(run, /records no proof and says so/)
+  assert.match(readPlugin('skills/runbooks/references/run-modes.md'), /records a proof/)
+  assert.match(readPlugin('skills/runbooks/instructions/prove.md'), /several runbooks/)
 })
 
 test('run escalates through its instructions file', () => {
