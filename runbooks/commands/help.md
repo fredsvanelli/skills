@@ -48,7 +48,7 @@ This file only dispatches. The procedure is in `${RUNBOOKS_PLUGIN_ROOT}/skills/r
 
 Every path is under `${RUNBOOKS_PLUGIN_ROOT}`.
 
-The `run` area also covers `/runbooks:prove`, which runs one `ui` runbook in full and records a proof of each pass. `prove --mode headed` runs a temporary Playwright script in a visible window, not the Playwright MCP server that `run --mode headed` uses.
+The `run` area also covers `/runbooks:prove`, which runs one `ui` runbook in full and records a proof of each pass, and `/runbooks:run --prove`, which records a proof of each `ui` runbook the run executes in full. `prove` records headless by default and asks nothing. In `prove`, `--mode headless` and `--mode headed` both run a temporary Playwright script, headless or in a visible window, not the Playwright MCP server that `run --mode headless` and `run --mode headed` use. `run --prove` records only in mode `script` (a headless video) or `chrome` (a GIF), and `run.prove: true` in the config turns it on for every run until `--no-prove`.
 
 ## Dispatch
 

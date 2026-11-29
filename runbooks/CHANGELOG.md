@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.21.0 — 2026-11-29
+
+### Added
+
+- `/runbooks:run --prove` records a proof of each pass of every `ui` runbook the run executes in full, so the flow runs once and not twice (`run`, then `prove`). It records only in mode `script` (a headless `.webm`) or `chrome` (a `.gif`), through the same steps as `/runbooks:prove`, and `prune-proofs` deletes the older proofs of each runbook. A partial run (`--steps`, `--role` or `--case`) records no proof and says so, and so does a selection with no `ui` runbook run in full. `--prove` with another `--mode`, `--prove --record --mode script`, `--prove --no-prove` and `--prove --import` are argument errors.
+- `/runbooks:run --no-prove` turns proofs off for one run.
+- The config key `run.prove` (`true` or `false`, default `false`, only in a stack with `ui`) makes every `run` behave as if `--prove` were typed. The config never blocks a run: where it cannot apply, the run goes on without a proof and says so once in the results.
+- `/runbooks:setup` asks "Record a proof in every run?" in a stack with `ui`, and writes `run.prove`.
+- `/runbooks:settings` has a `run` group that asks the same question and changes `run.prove`.
+
+### Changed
+
+- `/runbooks:prove` records headless by default and no longer asks the mode. `--mode headless` (default) and `--mode headed` both run the generated Playwright script, headless or in a visible window, and the report's `mode` is `script` for both. In `prove`, they differ from `run`, where they mean the Playwright MCP server.
+- A missing display stops only `prove --mode headed`. `headless` needs no display, so it works over SSH, in CI and in a cloud sandbox.
+
 ## 1.20.0 — 2026-11-27
 
 ### Added
