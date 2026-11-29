@@ -174,6 +174,16 @@ test('loadConfig reads stack and tests, and migrates paths.e2e', () => {
   assert.throws(() => load('{ "version": 1, "stack": "mobile" }'), /stack must be one of frontend, backend, fullstack/)
 })
 
+test('loadConfig reads run.prove', () => {
+  const load = (json) => loadConfig(tmpProject({ [CONFIG_PATH]: json }))
+  assert.equal(load('{ "version": 1 }').run.prove, false)
+  assert.equal(load('{ "version": 1, "run": {} }').run.prove, false)
+  assert.equal(load('{ "version": 1, "run": { "prove": true } }').run.prove, true)
+  assert.throws(() => load('{ "version": 1, "run": { "prove": "yes" } }'), /run.prove must be true or false/)
+  assert.throws(() => load('{ "version": 1, "stack": "backend", "run": { "prove": true } }'), /run applies only to ui runbooks, and a backend stack has none/)
+  assert.equal(load('{ "version": 1, "stack": "backend" }').run.prove, false)
+})
+
 test('loadConfig checks viewports', () => {
   const load = (viewports) => loadConfig(tmpProject({ [CONFIG_PATH]: JSON.stringify({ version: 1, viewports }) }))
   assert.deepEqual(loadConfig(tmpProject({ [CONFIG_PATH]: '{ "version": 1 }' })).viewports, {})

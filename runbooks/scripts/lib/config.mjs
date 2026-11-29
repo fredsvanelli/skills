@@ -39,6 +39,7 @@ const DEFAULTS = {
   viewports: {},
   design: null,
   upstream: null,
+  run: { prove: false },
   staleDays: 30,
 }
 
@@ -116,6 +117,11 @@ function validateUpstream(upstream, stack) {
   if (!Array.isArray(upstream.redactBodyKeys) || upstream.redactBodyKeys.some((name) => typeof name !== 'string' || !name)) {
     throw new ConfigError('upstream.redactBodyKeys must be a list of key names')
   }
+}
+
+function validateRun(run, raw, stack) {
+  if (raw != null && !surfacesOf(stack).includes('ui')) throw new ConfigError(`run applies only to ui runbooks, and a ${stack} stack has none`)
+  if (typeof run.prove !== 'boolean') throw new ConfigError('run.prove must be true or false')
 }
 
 const isSize = (value) => Number.isInteger(value) && value > 0
@@ -199,7 +205,7 @@ export function loadConfig(projectRoot, configPath = DEFAULT_CONFIG_PATH) {
   }
   if (raw.version !== 1) throw new ConfigError(`${configPath}: unsupported version ${raw.version}, expected 1`)
   const config = { ...DEFAULTS, ...raw }
-  for (const key of ['paths', 'roles', 'app', 'data', 'tickets', 'git', 'commits', 'mcp']) {
+  for (const key of ['paths', 'roles', 'app', 'data', 'tickets', 'git', 'commits', 'mcp', 'run']) {
     config[key] = { ...DEFAULTS[key], ...raw[key] }
   }
   if (typeof config.roles.enabled !== 'boolean') throw new ConfigError('roles.enabled must be true or false')
@@ -217,6 +223,7 @@ export function loadConfig(projectRoot, configPath = DEFAULT_CONFIG_PATH) {
     config.upstream = { ...upstreamDefaults(config.paths.runbooks), ...raw.upstream }
   }
   validateUpstream(config.upstream, config.stack)
+  validateRun(config.run, raw.run, config.stack)
   if (!Number.isInteger(config.staleDays) || config.staleDays < 1) throw new ConfigError('staleDays must be a positive integer')
   for (const [type, policy] of Object.entries(config.commits)) {
     if (!COMMIT_POLICIES.includes(policy)) {
